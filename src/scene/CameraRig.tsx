@@ -1,0 +1,183 @@
+import { useFrame, useThree } from '@react-three/fiber';
+import { easing } from 'maath';
+import { useEffect } from 'react';
+import { PerspectiveCamera, Vector3 } from 'three';
+import { DAYS, motionSpec } from '../config';
+import { heightAt, litHeight, ornamentDiameter, pointAt, radiusAt, rotationFor, stepHeight, tOf, verticalTan } from '../geometry/helix';
+import { picker } from '../picker';
+import { prefersReducedMotion } from '../reducedMotion';
+import { isCardUp, useStore, type FlyRect } from '../store';
+import { tuning } from '../tuning';
+import { rt } from './runtime';
+
+const v = new Vector3();
+const easeOut = (x: number) => 1 - (1 - x) ** 3;
+const FADE_MS = 130;
+
+/** Runs first each frame: the carousel spring, the lit height, the arrival shot and the camera. */
+export function CameraRig() {
+  const camera = useThree((s) => s.camera) as PerspectiveCamera;
+  const size = useThree((s) => s.size);
+  const canvas = useThree((s) => s.gl.domElement);
+
+  useEffect(() => {
+    picker.at = (x, y) => pick(x, y, camera, size);
+    return () => {
+      picker.at = null;
+    };
+  }, [camera, size]);
+
+  // A long jump takes longer than one step, so the tree sweeps round instead of blurring.
+  useEffect(
+    () =>
+      useStore.subscribe((now, before) => {
+        if (now.target !== before.target) rt.jump = Math.abs(now.target - rt.s);
+      }),
+    [],
+  );
+
+  // Keep the fly-back destination current: resizing while a card is up moves the ornament.
+  useEffect(
+    () =>
+      useStore.subscribe((now, before) => {
+        if (now.phase === 'closing' && before.phase !== 'closing' && now.openDay) {
+          useStore.setState({ flyRect: project(now.openDay, camera, size) });
+        }
+      }),
+    [camera, size],
+  );
+
+  useEffect(() => {
+    let timer = 0;
+    // Reduced motion: dip the canvas, jump, and come back, instead of sweeping the tree round.
+    const stop = useStore.subscribe((now, before) => {
+      if (now.target === before.target || now.phase === 'dragging' || !prefersReducedMotion()) return;
+      if (Math.abs(now.target - rt.s) < 0.05) return;
+      canvas.style.transition = `opacity ${FADE_MS}ms linear`;
+      canvas.style.opacity = '0';
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        rt.s = useStore.getState().target;
+        canvas.style.opacity = '1';
+      }, FADE_MS);
+    });
+    return () => {
+      stop();
+      clearTimeout(timer);
+    };
+  }, [canvas]);
+
+  useFrame((_, rawDelta) => {
+    const dt = Math.min(rawDelta, 0.05);
+    const store = useStore.getState();
+    const { helix, camera: cam, carousel } = tuning();
+    const reduced = prefersReducedMotion();
+
+    if (!reduced) rt.time += dt;
+    else if (store.phase === 'dragging' || Math.abs(store.target - rt.s) < 0.05) rt.s = store.target;
+    if (!reduced) {
+      const slow = 1 + Math.min(1.8, Math.max(0, rt.jump - 1) * 0.2);
+      easing.damp(rt, 's', store.target, carousel.smoothTime * (store.phase === 'dragging' ? 1 : slow), dt);
+    }
+
+    // Arrival: the spark climbs to today, then the camera comes in.
+    rt.litGoal = litHeight(helix, store.unlocked);
+    if (store.phase === 'intro') {
+      const start = litHeight(helix, 0);
+      const seconds = reduced
+        ? 0
+        : store.unlocked === 0
+          ? 0.4
+          : store.lastArrival === store.unlocked
+            ? motionSpec.arrivalReturnSeconds
+            : motionSpec.arrivalSeconds;
+      rt.clock += dt;
+      const u = seconds ? Math.min(1, rt.clock / seconds) : 1;
+      rt.lit = start + (rt.litGoal - start) * easeOut(u);
+      if (u === 1) {
+        if (reduced) rt.wide = 0;
+        useStore.setState({ phase: 'browsing', lastArrival: store.unlocked });
+      }
+    } else {
+      easing.damp(rt, 'lit', rt.litGoal, 0.3, dt); // only moves when a day unlocks at midnight
+      easing.damp(rt, 'wide', 0, 0.28, dt);
+    }
+
+    const flared = store.unlocked >= 25 && rt.lit > helix.H - stepHeight(helix) * 0.1;
+    easing.damp(rt, 'flare', flared ? 1 : 0, 0.25, dt);
+    if (flared && !reduced) rt.burst += dt;
+    easing.damp(rt, 'pop', isCardUp(store.phase) ? 1 : 0, 0.15, dt);
+
+    // Screw motion: the turn and the rise are both linear in s.
+    const t = tOf(rt.s);
+    rt.phi = rotationFor(helix, rt.s);
+    rt.camY = heightAt(helix, t);
+
+    const aspect = size.width / size.height;
+    const tan = verticalTan(helix, cam, aspect);
+    const fov = (2 * Math.atan(tan) * 180) / Math.PI;
+    if (Math.abs(camera.fov - fov) > 1e-3) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
+    const near = radiusAt(helix, Math.max(0, t)) + cam.distance + (cam.distanceTop - cam.distance) * t;
+    const far = helix.R + Math.max((helix.H * 0.58) / tan, (helix.R * 1.15) / (tan * aspect));
+    const w = rt.wide * rt.wide * (3 - 2 * rt.wide);
+    camera.position.set(0, rt.camY + (helix.H * 0.5 - rt.camY) * w, near + (far - near) * w);
+    camera.rotation.set(0, 0, 0);
+
+    const settled = Math.abs(rt.s - store.target) < 0.05 && rt.wide < 0.02;
+    if (settled !== store.settled) useStore.setState({ settled });
+    if (settled && store.pendingOpen != null && store.phase === 'browsing') {
+      camera.updateMatrixWorld();
+      store.beginOpen(store.pendingOpen, project(store.pendingOpen, camera, size));
+    }
+  });
+  return null;
+}
+
+const FINGER_PX = 24;
+
+/** The ornament under a point. Front ones win over far ones, then the nearest to the point. */
+function pick(x: number, y: number, camera: PerspectiveCamera, size: { width: number; height: number }) {
+  const { helix, ornament } = tuning();
+  const px = size.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
+  let best: number | null = null;
+  let bestScore = Infinity;
+  for (let day = 1; day <= DAYS; day++) {
+    const [px0, py0, pz0] = pointAt(helix, tOf(day));
+    const c = Math.cos(rt.phi);
+    const s = Math.sin(rt.phi);
+    v.set(px0 * c + pz0 * s, py0, pz0 * c - px0 * s);
+    const far = v.z < -0.2;
+    const depth = camera.position.z - v.z;
+    if (depth <= 0) continue;
+    const focus = 1 + (ornament.focusScale - 1) * Math.max(0, 1 - Math.abs(rt.s - day));
+    const diameter = day === DAYS ? 0.5 : ornamentDiameter(helix, ornament, day) * focus;
+    const reach = Math.max(FINGER_PX, ((diameter / 2) * px) / depth + 6);
+    v.project(camera);
+    const d = Math.hypot((v.x * 0.5 + 0.5) * size.width - x, (-v.y * 0.5 + 0.5) * size.height - y);
+    if (d > reach) continue;
+    const score = d + (far ? FINGER_PX * 2 : 0);
+    if (score < bestScore) {
+      best = day;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
+/** The centered ornament's rectangle in CSS pixels. */
+function project(day: number, camera: PerspectiveCamera, size: { width: number; height: number }): FlyRect {
+  const { helix, ornament } = tuning();
+  const t = tOf(day);
+  v.set(0, heightAt(helix, t), Math.max(0, radiusAt(helix, t)));
+  const depth = camera.position.z - v.z;
+  const px = size.height / (2 * depth * Math.tan((camera.fov * Math.PI) / 360));
+  v.project(camera);
+  return {
+    x: (v.x * 0.5 + 0.5) * size.width,
+    y: (-v.y * 0.5 + 0.5) * size.height,
+    size: ornamentDiameter(helix, ornament, day) * ornament.focusScale * px,
+  };
+}

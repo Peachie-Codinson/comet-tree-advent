@@ -1,0 +1,79 @@
+# Comet Tree Advent Calendar
+
+A Christmas tree drawn as a comet. One ornament unlocks each day from December 1, and the star on the 25th.
+Static site: Vite, React, React Three Fiber, deployed to GitHub Pages.
+
+## Edit a day
+
+Each day is `content/days/NN.md` plus one image in `content/art/`. Edit on github.com (the pencil, or press `.`),
+commit, and the site redeploys in a minute or two. No code changes.
+
+```md
+---
+title: "The first light"
+art: art/01.svg
+artAlt: "A small fox asleep under pine boughs"
+youtube: "https://youtu.be/VIDEO_ID"
+youtubeStart: 42
+accent: "#E8B04B"
+---
+
+Text with *italics* and **bold**.
+
+## A subheading
+```
+
+`title`, `art` (a path under `content/`) and `artAlt` (for screen readers) are required. `youtube` takes a link or a
+bare video ID, `youtubeStart` is in seconds, and `accent` colors the ornament and the bars beside subheadings.
+
+Art is 5:7 (1000 x 1400 px): SVG, or WebP under 180 KB. A missing field, bad link or missing image fails the build
+and names the file, so a typo never ships.
+
+The art is a vector tarot deck drawn by `scripts/make-deck.mjs` (`npm run deck`): the 22 Major Arcana for days
+1-22, then The Eyes, The Mind and The Heart. Edit a card's drawing there and rerun it, or drop in your own image and
+point `art` at it. The messages are still placeholders. `npm run placeholders` recreates only missing files.
+
+## Check your work
+
+| Address | What it does |
+| --- | --- |
+| `?preview` | Unlocks all 25 days |
+| `?proof` | Every card, front and back, on one page |
+| `?day=N` | Pretends it is December N (dev builds only) |
+| `?flat` | The version for browsers without WebGL |
+| `#/day/5` | Opens day 5 directly, if it is unlocked |
+
+## Run it
+
+```sh
+npm install
+npm run dev      # hot-reloads Markdown too
+npm test
+npm run build
+```
+
+Tune the helix, camera, parallax, sky and bloom with the panel in dev builds, then paste the values into
+`src/config.ts`. The year and time zone are there too.
+
+## Deploy
+
+The site is live at https://peachie-codinson.github.io/comet-tree-advent/, served from the `gh-pages` branch.
+
+`npm run deploy` tests, builds and force-pushes `dist/` to `gh-pages`. The base path comes from the repository name.
+Edits on github.com do not redeploy by themselves yet: pull them and run `npm run deploy`.
+
+To redeploy automatically on every push instead, give the gh login the `workflow` scope
+(`gh auth refresh -h github.com -s workflow`), restore `deploy.yml` (kept in `ci/deploy.yml`) to
+`.github/workflows/`, push it, and set Pages > Source to GitHub Actions.
+
+The date lock is cosmetic: every message ships in the bundle.
+
+## Credits
+
+- Milky Way: NASA/Goddard Space Flight Center Scientific Visualization Studio,
+  [Deep Star Maps 2020](https://svs.gsfc.nasa.gov/4851).
+- Stars and Virgo's lines: [d3-celestial](https://github.com/ofrohn/d3-celestial) 0.7.35, BSD-3-Clause
+  (`public/sky/d3-celestial-LICENSE.txt`).
+- Fonts: Fraunces and Newsreader, SIL Open Font License, through Fontsource.
+
+`scripts/build-sky.mjs` converts the sky sources.

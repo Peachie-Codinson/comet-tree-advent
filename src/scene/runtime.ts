@@ -1,0 +1,38 @@
+import { litHeight } from '../geometry/helix';
+import { useStore } from '../store';
+import { tuning } from '../tuning';
+
+const { target, unlocked } = useStore.getState();
+
+/**
+ * Per-frame values. They stay out of React: CameraRig writes them in useFrame and the
+ * other scene parts read them in the same frame.
+ */
+export const rt = {
+  /** Displayed carousel index. */
+  s: target,
+  /** How far the last change of target was, in steps. */
+  jump: 0,
+  /** Tree rotation φ(s) and camera height y(t(s)). */
+  phi: 0,
+  camY: 0,
+  /** The same two for the ornament the visit started on. Layers hang still relative to these. */
+  home: target,
+  /** Height the garland is lit to. */
+  lit: litHeight(tuning().helix, 0),
+  litGoal: litHeight(tuning().helix, unlocked),
+  /** 1 = the wide arrival shot, 0 = settled on an ornament. */
+  wide: 1,
+  /** Arrival clock in seconds. */
+  clock: 0,
+  /** Comet head brightness: 0 ember, 1 flared. */
+  flare: 0,
+  /** Seconds since the head flared, for the burst. */
+  burst: 0,
+  /** Time for twinkling. Frozen under reduced motion. */
+  time: 0,
+  /** Extra size of the ornament whose card is out. */
+  pop: 0,
+};
+
+if (import.meta.env.DEV) (window as unknown as { rt: unknown }).rt = rt;

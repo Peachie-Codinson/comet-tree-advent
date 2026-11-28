@@ -1,0 +1,252 @@
+import { useTexture } from '@react-three/drei';
+import { useFrame, useLoader, useThree } from '@react-three/fiber';
+import { useEffect, useMemo } from 'react';
+import {
+  AdditiveBlending,
+  BackSide,
+  BufferAttribute,
+  BufferGeometry,
+  Color,
+  FileLoader,
+  LinearFilter,
+  RepeatWrapping,
+  ShaderMaterial,
+  SRGBColorSpace,
+} from 'three';
+import { palette } from '../config';
+import { tuning, useTuning } from '../tuning';
+import { Layer } from './Parallax';
+import { rt } from './runtime';
+
+const url = (file: string) => `${import.meta.env.BASE_URL}sky/${file}`;
+const RAD = Math.PI / 180;
+const RADIUS = 90;
+
+/** Shared by every sky layer: the sky dims behind the tree, so the two never compete. */
+const shade = { uAspect: { value: 1 }, uShade: { value: 0 } };
+const shadeGLSL = /* glsl */ `
+  uniform float uAspect, uShade;
+  float treeShade(vec4 clip) {
+    float x = abs(clip.x / clip.w) * uAspect;
+    return mix(1.0 - uShade, 1.0, smoothstep(0.2, 1.1, x));
+  }
+`;
+
+/** Sky position to a direction seen from inside: north up, east to the left, RA 0 straight ahead (−z). */
+function direction(raDeg: number, decDeg: number): [number, number, number] {
+  const ra = raDeg * RAD;
+  const dec = decDeg * RAD;
+  return [-Math.cos(dec) * Math.sin(ra), Math.sin(dec), -Math.cos(dec) * Math.cos(ra)];
+}
+
+/** B−V color index to a tint, blue-white through orange. */
+function starColor(bv: number): [number, number, number] {
+  const stops: [number, number, number, number][] = [
+    [-0.3, 0.62, 0.73, 1],
+    [0, 0.79, 0.86, 1],
+    [0.4, 1, 0.97, 0.93],
+    [0.8, 1, 0.87, 0.68],
+    [1.4, 1, 0.73, 0.46],
+    [2, 1, 0.58, 0.32],
+  ];
+  const x = Math.min(2, Math.max(-0.3, bv));
+  const i = Math.max(1, stops.findIndex((s) => x <= s[0]));
+  const [a, b] = [stops[i - 1], stops[i]];
+  const k = (x - a[0]) / (b[0] - a[0]);
+  return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k];
+}
+
+/** Real stars, the Milky Way and Virgo's lines, turned so Virgo stands behind today's ornament. */
+export function Sky() {
+  useFrame(({ size }) => {
+    shade.uAspect.value = size.width / size.height;
+    shade.uShade.value = tuning().balance.treeShade;
+  });
+  const { ra, dec, lift } = useTuning((t) => t.sky);
+  return (
+    <Layer layer="sky">
+      {/* Bring (ra, dec) to straight ahead, then lift it. */}
+      <group rotation={[(lift - dec) * RAD, 0, 0]}>
+        <group rotation={[0, -ra * RAD, 0]}>
+          <MilkyWay />
+          <Virgo />
+          <Stars />
+        </group>
+      </group>
+    </Layer>
+  );
+}
+
+function MilkyWay() {
+  const map = useTexture(url('milkyway-2k.jpg'));
+  const amount = useTuning((t) => t.balance.milkyWay);
+  const material = useMemo(() => {
+    map.colorSpace = SRGBColorSpace;
+    map.wrapS = RepeatWrapping;
+    // No mipmaps: the longitude seam would otherwise show as a line.
+    map.generateMipmaps = false;
+    map.minFilter = LinearFilter;
+    map.needsUpdate = true;
+    return new ShaderMaterial({
+      side: BackSide,
+      depthWrite: false,
+      depthTest: false,
+      uniforms: {
+        ...shade,
+        uMap: { value: map },
+        uAmount: { value: 0.25 },
+        uBottom: { value: new Color(palette.skyBottom) },
+        uTop: { value: new Color(palette.skyTop) },
+      },
+      vertexShader: /* glsl */ `
+        varying vec3 vDir;
+        varying vec4 vClip;
+        void main() {
+          vDir = position;
+          vClip = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          gl_Position = vClip;
+        }`,
+      fragmentShader: /* glsl */ `
+        ${shadeGLSL}
+        uniform sampler2D uMap;
+        uniform float uAmount;
+        uniform vec3 uBottom, uTop;
+        varying vec3 vDir;
+        varying vec4 vClip;
+        void main() {
+          vec3 d = normalize(vDir);
+          float ra = atan(-d.x, -d.z);
+          vec2 uv = vec2(0.5 - ra / 6.2831853, 0.5 + asin(d.y) / 3.14159265);
+          // Drop the survey's grainy sky glow, so only the band itself reads.
+          vec3 mw = texture2D(uMap, uv).rgb;
+          mw *= smoothstep(0.035, 0.2, dot(mw, vec3(0.3333))) * treeShade(vClip);
+          float h = clamp(vClip.y / vClip.w * 0.5 + 0.5, 0.0, 1.0);
+          gl_FragColor = vec4(mix(uBottom, uTop, h) + mw * uAmount, 1.0);
+        }`,
+    });
+  }, [map]);
+  useEffect(() => () => material.dispose(), [material]);
+  useEffect(() => void (material.uniforms.uAmount.value = amount), [material, amount]);
+  return (
+    <mesh material={material} renderOrder={-4} frustumCulled={false}>
+      <sphereGeometry args={[RADIUS, 48, 32]} />
+    </mesh>
+  );
+}
+
+interface StarFeature {
+  properties: { mag: number; bv: string };
+  geometry: { coordinates: [number, number] };
+}
+
+function Stars() {
+  const text = useLoader(FileLoader, url('stars.6.json')) as string;
+  const dpr = useThree((s) => s.viewport.dpr);
+
+  const geometry = useMemo(() => {
+    const { features } = JSON.parse(text) as { features: StarFeature[] };
+    const pos = new Float32Array(features.length * 3);
+    const color = new Float32Array(features.length * 3);
+    const info = new Float32Array(features.length * 2); // magnitude, seed
+    features.forEach(({ properties, geometry: g }, i) => {
+      const [x, y, z] = direction(...g.coordinates);
+      pos.set([x * RADIUS * 0.95, y * RADIUS * 0.95, z * RADIUS * 0.95], i * 3);
+      color.set(starColor(Number(properties.bv) || 0.4), i * 3);
+      info.set([properties.mag, Math.random()], i * 2);
+    });
+    const out = new BufferGeometry();
+    out.setAttribute('position', new BufferAttribute(pos, 3));
+    out.setAttribute('aColor', new BufferAttribute(color, 3));
+    out.setAttribute('aInfo', new BufferAttribute(info, 2));
+    return out;
+  }, [text]);
+
+  const material = useMemo(
+    () =>
+      new ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        depthTest: false,
+        blending: AdditiveBlending,
+        uniforms: { ...shade, uDpr: { value: 1 }, uTime: { value: 0 }, uLevel: { value: 1 } },
+        vertexShader: /* glsl */ `
+          attribute vec3 aColor;
+          attribute vec2 aInfo;
+          uniform float uDpr, uTime, uLevel;
+          ${shadeGLSL}
+          varying vec3 vC;
+          void main() {
+            float k = pow(10.0, -0.16 * (aInfo.x + 1.0)); // magnitude to brightness, compressed
+            float tw = 1.0 + 0.14 * sin(uTime * (0.8 + 2.0 * aInfo.y) + aInfo.y * 60.0);
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            vC = aColor * clamp(0.22 + 1.6 * k, 0.0, 1.0) * tw * uLevel * treeShade(gl_Position);
+            gl_PointSize = (1.5 + 5.5 * k) * uDpr;
+          }`,
+        fragmentShader: /* glsl */ `
+          varying vec3 vC;
+          void main() {
+            float d = length(gl_PointCoord - 0.5) * 2.0;
+            gl_FragColor = vec4(vC, smoothstep(1.0, 0.15, d));
+          }`,
+      }),
+    [],
+  );
+  useEffect(
+    () => () => {
+      geometry.dispose();
+      material.dispose();
+    },
+    [geometry, material],
+  );
+  useFrame(() => {
+    material.uniforms.uDpr.value = dpr;
+    material.uniforms.uTime.value = rt.time;
+    material.uniforms.uLevel.value = tuning().balance.stars;
+  });
+  return <points geometry={geometry} material={material} renderOrder={-3} frustumCulled={false} />;
+}
+
+function Virgo() {
+  const text = useLoader(FileLoader, url('virgo.lines.json')) as string;
+  const geometry = useMemo(() => {
+    const lines = JSON.parse(text) as [number, number][][];
+    const pos: number[] = [];
+    for (const line of lines) {
+      for (let i = 1; i < line.length; i++) {
+        for (const point of [line[i - 1], line[i]]) pos.push(...direction(...point).map((v) => v * RADIUS * 0.94));
+      }
+    }
+    return new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+  }, [text]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+  const material = useMemo(
+    () =>
+      new ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        depthTest: false,
+        blending: AdditiveBlending,
+        uniforms: { ...shade, uLevel: { value: 0 }, uColor: { value: new Color(palette.halo) } },
+        vertexShader: /* glsl */ `
+          varying vec4 vClip;
+          void main() {
+            vClip = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            gl_Position = vClip;
+          }`,
+        fragmentShader: /* glsl */ `
+          uniform float uLevel;
+          uniform vec3 uColor;
+          varying vec4 vClip;
+          ${shadeGLSL}
+          void main() {
+            gl_FragColor = vec4(uColor, uLevel * treeShade(vClip));
+          }`,
+      }),
+    [],
+  );
+  useEffect(() => () => material.dispose(), [material]);
+  useFrame(() => {
+    material.uniforms.uLevel.value = tuning().balance.virgoLines;
+  });
+  return <lineSegments geometry={geometry} material={material} renderOrder={-3} frustumCulled={false} />;
+}
