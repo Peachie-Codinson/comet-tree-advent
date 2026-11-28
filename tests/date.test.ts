@@ -18,10 +18,12 @@ describe('unlocked days', () => {
     expect(dateIn('America/New_York', now)).toEqual({ year: 2026, month: 11, day: 30 });
     expect(dateIn('Asia/Tokyo', now)).toEqual({ year: 2026, month: 12, day: 1 });
   });
-  it('honors ?preview everywhere and ?day only in dev', () => {
-    expect(currentUnlocked('?preview', false)).toBe(25);
-    expect(currentUnlocked('?day=9', true)).toBe(9);
-    expect(currentUnlocked('?day=99', true)).toBe(25);
-    expect(currentUnlocked('?day=9', false)).toBe(unlockedCount(dateIn()));
+  it('honors ?preview and ?day in any build', () => {
+    expect(currentUnlocked('?preview')).toBe(25);
+    expect(currentUnlocked('?day=9')).toBe(9);
+    expect(currentUnlocked('?day=99')).toBe(25);
+    expect(currentUnlocked('?day=0')).toBe(0);
+    expect(currentUnlocked('?day=x')).toBe(unlockedCount(dateIn()));
+    expect(currentUnlocked('?test')).toBe(unlockedCount(dateIn()));
   });
 });

@@ -26,12 +26,12 @@ export function unlockedCount(today: CalendarDate, year = config.year) {
   return today.month < 12 ? 0 : Math.min(today.day, DAYS);
 }
 
-/** The live count, including `?preview` (any build) and `?day=N` (dev builds only). */
-export function currentUnlocked(search = location.search, dev: boolean = import.meta.env.DEV) {
+/** The live count, including `?preview` (all 25) and `?day=N` (as if it were December N), in any build. */
+export function currentUnlocked(search = location.search) {
   const params = new URLSearchParams(search);
   if (params.has('preview')) return DAYS;
   const day = params.get('day');
-  if (dev && day) {
+  if (day) {
     const n = Math.round(Number(day));
     if (Number.isFinite(n)) return Math.min(DAYS, Math.max(0, n));
   }

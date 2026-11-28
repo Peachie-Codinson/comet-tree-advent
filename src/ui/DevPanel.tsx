@@ -43,6 +43,7 @@ export default function DevPanel() {
       ra: { value: tunable.sky.ra, min: 0, max: 360, step: 1 },
       dec: { value: tunable.sky.dec, min: -90, max: 90, step: 1 },
       lift: { value: tunable.sky.lift, min: -40, max: 40, step: 1 },
+      anchorDay: { value: tunable.sky.anchorDay, min: 0, max: 25, step: 1 },
     },
     { collapsed: true },
   );

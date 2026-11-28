@@ -45,25 +45,27 @@ export const tunable = {
   },
   /** Fraction of the tree's turn and rise that each layer follows. */
   parallax: {
-    /** 0, 0: the dust holds still while browsing and only drifts. */
-    dust: { turn: 0, rise: 0 },
+    /** Near 0: the dust barely moves while browsing and only drifts. */
+    dust: { turn: 0.02, rise: 0 },
     haze: { turn: 0.35, rise: 0.2 },
-    sky: { turn: 0.98, rise: 1.36 },
+    sky: { turn: 0.79, rise: 1.02 },
   },
   sky: {
-    /** Celestial point, in degrees, placed behind today's ornament: the middle of Virgo. */
+    /** Celestial point, in degrees, placed behind the anchor day's ornament: the middle of Virgo. */
     ra: 201,
     dec: -2,
     /** Degrees to lift that point above the screen's center. */
     lift: 16,
+    /** The day whose ornament Virgo sits behind: 25 frames it over the star. 0 = today. */
+    anchorDay: 25,
   },
   /** Light levels. The tree should always outrank the sky. */
   balance: {
     stars: 0.85,
     virgoLines: 0.78,
-    milkyWay: 0.26,
+    milkyWay: 0.17,
     haze: 0.21,
-    dust: 0.27,
+    dust: 0.1,
     /** How much the sky dims behind the tree: 0 = not at all, 1 = fully. */
     treeShade: 0.72,
     /** Opacity of the unlit garland and the brightness of locked rings. */

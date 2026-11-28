@@ -8,6 +8,7 @@ import { useCarouselInput } from './ui/useCarouselInput';
 const Scene = lazy(() => import('./scene/Scene'));
 const CardHost = lazy(() => import('./ui/CardHost'));
 const DevPanel = import.meta.env.DEV ? lazy(() => import('./ui/DevPanel')) : null;
+const TestPanel = new URLSearchParams(location.search).has('test') ? lazy(() => import('./ui/TestPanel')) : null;
 
 export default function App() {
   const bind = useCarouselInput();
@@ -50,6 +51,11 @@ export default function App() {
       {arrived && (
         <Suspense fallback={null}>
           <CardHost />
+        </Suspense>
+      )}
+      {TestPanel && (
+        <Suspense fallback={null}>
+          <TestPanel />
         </Suspense>
       )}
       {DevPanel && (

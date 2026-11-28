@@ -39,7 +39,8 @@ are vector cards drawn by `npm run deck` (`scripts/make-deck.mjs`), which skips 
 | --- | --- |
 | `?preview` | Unlocks all 25 days |
 | `?proof` | Every card, front and back, on one page |
-| `?day=N` | Pretends it is December N (dev builds only) |
+| `?day=N` | Pretends it is December N |
+| `?test` | A panel to pick how many days are unlocked (0-25), and to clear the opened marks |
 | `?flat` | The version for browsers without WebGL |
 | `#/day/5` | Opens day 5 directly, if it is unlocked |
 

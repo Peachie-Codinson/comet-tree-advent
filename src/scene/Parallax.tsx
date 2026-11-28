@@ -14,15 +14,18 @@ const smoothTilt = { x: 0, y: 0, frame: -1 };
 /**
  * A layer that follows the carousel at its own fraction of the tree's turn and rise.
  * Under reduced motion it stays where it was when the visit began.
+ * The sky is measured from its anchor day instead, so Virgo always sits behind that day's ornament.
  */
 export function Layer({ layer, children }: { layer: keyof Tunable['parallax']; children: ReactNode }) {
   const group = useRef<Group>(null);
   useFrame((state, dt) => {
-    const { helix, parallax } = tuning();
+    const { helix, parallax, sky } = tuning();
     const { turn, rise } = parallax[layer];
     const still = prefersReducedMotion();
-    const homePhi = rotationFor(helix, rt.home);
-    const homeY = heightAt(helix, tOf(rt.home));
+    const anchored = layer === 'sky';
+    const ref = anchored && sky.anchorDay ? sky.anchorDay : rt.home;
+    const homePhi = rotationFor(helix, ref);
+    const homeY = heightAt(helix, tOf(ref));
     if (smoothTilt.frame !== state.gl.info.render.frame) {
       smoothTilt.frame = state.gl.info.render.frame;
       const k = 1 - Math.exp(-dt * 6);
@@ -33,7 +36,10 @@ export function Layer({ layer, children }: { layer: keyof Tunable['parallax']; c
     // Measured from today, so a visit always opens on the same patch of sky.
     g.rotation.y = still ? 0 : turn * (rt.phi - homePhi) + smoothTilt.x * 0.03 * (0.4 + turn);
     // rise × the height on screen: the camera's own rise cancels the rest.
-    g.position.y = rt.camY - rise * ((still ? homeY : rt.camY) + (still ? 0 : smoothTilt.y * 0.25));
+    const lift = still ? 0 : smoothTilt.y * 0.25;
+    g.position.y = anchored
+      ? rt.camY - rise * ((still ? homeY : rt.camY) - homeY + lift)
+      : rt.camY - rise * ((still ? homeY : rt.camY) + lift);
   });
   return <group ref={group}>{children}</group>;
 }
