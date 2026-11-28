@@ -1,8 +1,9 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useDrag } from '@use-gesture/react';
 import { animate, motion, useMotionValue, usePresence, useSpring, useTransform } from 'motion/react';
-import { useEffect, useRef, useState, type PointerEvent, type TouchEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type PointerEvent, type RefObject, type TouchEvent } from 'react';
 import { flushSync } from 'react-dom';
+import cardBack from '../../content/card-back.webp';
 import { CARD_ASPECT, DAYS, motionSpec } from '../config';
 import { getDay } from '../content';
 import { prefersReducedMotion } from '../reducedMotion';
@@ -12,6 +13,9 @@ import { Front, Message } from './Reader';
 
 const SWIPE_CLOSE_PX = 120;
 const PHONE_MAX = 600;
+const PERSPECTIVE = 'perspective(1600px)';
+/** The card lifts a little as it turns over. */
+const LIFT = 1.04;
 
 /** The art's shape, the smaller of 78% of the height and 86% of the width. The star's card is larger. */
 export function cardSize(day: number, vw: number, vh: number) {
@@ -33,13 +37,31 @@ function useViewport() {
   return size;
 }
 
-/** Fly out, flip, flatten into a reading view, and fly back. */
+/**
+ * Turns the reading panel about its vertical axis on the compositor (WAAPI), from `from`° to `to`°.
+ * At ±90° it is edge-on, and scaled to the card's height so the swap with the card does not jump.
+ */
+function turnPanel(el: HTMLElement, from: number, to: number, cardScale: number, easing: string) {
+  const at = (deg: number) => {
+    const k = Math.abs(deg) / 90;
+    return `${PERSPECTIVE} rotateY(${deg}deg) scale(${1 + (cardScale * LIFT - 1) * k})`;
+  };
+  const half = motionSpec.flipSeconds / 2;
+  return el.animate([{ transform: at(from) }, { transform: at(to) }], { duration: half * 1000, easing, fill: 'forwards' })
+    .finished;
+}
+
+/** Fly out showing the card back, turn over to the message, and fly back. */
 export function Card({ day }: { day: number }) {
   const [present, safeToRemove] = usePresence();
   const phase = useStore((s) => s.phase);
   const { vw, vh } = useViewport();
   const size = cardSize(day, vw, vh);
+  const reading = readingSize(day, vw, vh);
+  /** The 3D card is gone and the panel is the card. */
   const [flat, setFlat] = useState(false);
+  const flatRef = useRef(false);
+  const panel = useRef<HTMLDivElement>(null);
   const data = getDay(day);
 
   const x = useMotionValue(0);
@@ -48,16 +70,20 @@ export function Card({ day }: { day: number }) {
   const rotateY = useMotionValue(0);
   const rotateZ = useMotionValue(0);
   const opacity = useMotionValue(1);
-  const panelW = useMotionValue(size.w);
-  const panelH = useMotionValue(size.h);
 
   const close = () => useStore.getState().requestClose();
+  const goFlat = (on: boolean) => {
+    flatRef.current = on;
+    flushSync(() => setFlat(on));
+  };
 
   // Where the card leaves from and returns to, relative to the screen's center.
   const ornament = () => {
     const r = useStore.getState().flyRect;
     return { x: r.x - innerWidth / 2, y: r.y - innerHeight / 2, scale: r.size / cardSize(day, innerWidth, innerHeight).h };
   };
+  /** The card's height as a fraction of the panel's, for the edge-on hand-over. */
+  const cardScale = () => cardSize(day, innerWidth, innerHeight).h / readingSize(day, innerWidth, innerHeight).h;
 
   useEffect(() => {
     let live = true;
@@ -92,18 +118,19 @@ export function Card({ day }: { day: number }) {
     }
 
     async function flyBack() {
-      const wasFlat = rotateY.get() > 90;
+      const wasFlat = flatRef.current;
       if (prefersReducedMotion()) {
         await run(animate(opacity, 0, { duration: 0.2 }), animate(scale, 0.92, { duration: 0.2 }));
       } else {
         if (wasFlat) {
-          const back = cardSize(day, innerWidth, innerHeight);
-          const shrink = { duration: motionSpec.shrinkSeconds, ease: 'easeInOut' } as const;
-          if (Math.abs(panelW.get() - back.w) > 1 || Math.abs(panelH.get() - back.h) > 1) {
-            await run(animate(panelW, back.w, shrink), animate(panelH, back.h, shrink));
-          }
+          // The message turns away; the card's face turns in behind it and flies home.
+          const el = panel.current!;
+          el.getAnimations().forEach((a) => a.cancel());
+          await turnPanel(el, 0, 90, cardScale(), 'cubic-bezier(0.5, 0, 0.9, 0.6)');
           if (!live) return;
-          flushSync(() => setFlat(false));
+          scale.set(LIFT);
+          rotateY.set(270);
+          goFlat(false);
         }
         const to = ornament();
         const spin = { duration: motionSpec.flyBackSeconds, ease: [0.5, 0, 0.75, 0.6] } as const;
@@ -111,7 +138,8 @@ export function Card({ day }: { day: number }) {
           animate(x, to.x, spin),
           animate(y, to.y, spin),
           animate(scale, to.scale, spin),
-          animate(rotateY, (wasFlat ? 180 : 0) + 540, spin),
+          // From the front: half a turn and more, landing on the back. After reading: on round to the front.
+          animate(rotateY, wasFlat ? 720 : 540, spin),
           animate(rotateZ, -8, spin),
         );
       }
@@ -130,38 +158,29 @@ export function Card({ day }: { day: number }) {
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [present]);
 
-  // The reading view follows rotation and resizing.
-  useEffect(() => {
-    if (!flat || phase !== 'reading') return;
-    const to = readingSize(day, vw, vh);
-    panelW.set(to.w);
-    panelH.set(to.h);
-    // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [vw, vh]);
-
   async function flip() {
     if (useStore.getState().phase !== 'front') return;
     useStore.getState().setPhase('flipping');
     tiltX.set(0);
     tiltY.set(0);
-    panelW.set(size.w);
-    panelH.set(size.h);
-    const to = readingSize(day, innerWidth, innerHeight);
     if (prefersReducedMotion()) {
       await animate(opacity, 0, { duration: 0.15 });
-      rotateY.set(180);
-      panelW.set(to.w);
-      panelH.set(to.h);
-      flushSync(() => setFlat(true));
+      goFlat(true);
       await animate(opacity, 1, { duration: 0.2 });
     } else {
+      // First half: the card turns edge-on. The panel is already laid out, hidden and edge-on behind it.
+      const half = motionSpec.flipSeconds / 2;
       await Promise.all([
-        animate(rotateY, 180, { duration: motionSpec.flipSeconds, ease: 'easeInOut' }),
-        animate(scale, [1, 1.06, 1], { duration: motionSpec.flipSeconds, ease: 'easeInOut' }),
+        animate(rotateY, 90, { duration: half, ease: [0.45, 0, 0.9, 0.55] }),
+        animate(scale, LIFT, { duration: half, ease: 'easeOut' }),
       ]);
-      flushSync(() => setFlat(true));
-      const widen = { duration: 0.28, ease: 'easeOut' } as const;
-      await Promise.all([animate(panelW, to.w, widen), animate(panelH, to.h, widen)]);
+      // Second half: the message turns in from edge-on, on the compositor.
+      const el = panel.current!;
+      const turning = turnPanel(el, -90, 0, cardScale(), 'cubic-bezier(0.1, 0.45, 0.55, 1)');
+      goFlat(true);
+      await turning;
+      // Leave no transform behind: WebKit breaks scrolling and iframes inside transformed elements.
+      el.getAnimations().forEach((a) => a.cancel());
     }
     if (useStore.getState().phase === 'flipping') useStore.getState().setPhase('reading');
   }
@@ -188,6 +207,9 @@ export function Card({ day }: { day: number }) {
     tiltX.set(((vh / 2 - e.clientY) / size.h) * 10);
   }
 
+  // The message is built as soon as the card has landed, so turning it over costs nothing.
+  const panelReady = phase !== 'opening';
+
   return (
     <Dialog.Root open={present} onOpenChange={(open) => !open && close()}>
       <Dialog.Portal forceMount>
@@ -213,6 +235,18 @@ export function Card({ day }: { day: number }) {
           <Dialog.Title className="sr-only">{day === DAYS ? 'Day 25, the star' : `Day ${day}`}</Dialog.Title>
           <div className="backdrop" data-on={present || undefined} onClick={close} />
 
+          {panelReady && (
+            <Panel
+              ref={panel}
+              day={day}
+              width={reading.w}
+              height={reading.h}
+              opacity={opacity}
+              shown={flat}
+              onSwipe={close}
+            />
+          )}
+
           {!flat && (
             <div className="card-stage" onPointerMove={lean}>
               <motion.div
@@ -228,14 +262,12 @@ export function Card({ day }: { day: number }) {
                 >
                   <Front day={data} />
                 </button>
-                <div className="face back" inert>
-                  <Message day={data} still />
+                <div className="face cardback" aria-hidden="true">
+                  <img className="art" src={cardBack} alt="" draggable={false} />
                 </div>
               </motion.div>
             </div>
           )}
-
-          {flat && <Panel day={day} width={panelW} height={panelH} opacity={opacity} onSwipe={close} />}
 
           <button className="close" onClick={close} aria-label="Close">
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
@@ -249,23 +281,28 @@ export function Card({ day }: { day: number }) {
 }
 
 interface PanelProps {
+  ref: RefObject<HTMLDivElement | null>;
   day: number;
-  width: ReturnType<typeof useMotionValue<number>>;
-  height: ReturnType<typeof useMotionValue<number>>;
+  width: number;
+  height: number;
   opacity: ReturnType<typeof useMotionValue<number>>;
+  /** Until the card turns over, the panel waits hidden: edge-on, inert and out of the accessibility tree. */
+  shown: boolean;
   onSwipe(): void;
 }
 
 /**
- * The flat reading view. It carries no transforms at all: WebKit breaks scrolling and
+ * The flat reading view. Once shown it carries no transforms at all: WebKit breaks scrolling and
  * places iframes wrongly inside 3D-transformed ancestors.
  */
-function Panel({ day, width, height, opacity, onSwipe }: PanelProps) {
+function Panel({ ref, day, width, height, opacity, shown, onSwipe }: PanelProps) {
   const scroller = useRef<HTMLDivElement>(null);
   const [edge, setEdge] = useState({ top: true, bottom: true });
   const touch = useRef<{ x: number; y: number } | null>(null);
   const pull = useMotionValue(0);
   const pullUp = useTransform(pull, (v) => -v);
+  // Parsed once: the panel re-renders on every phase change, and Markdown is the costly part.
+  const message = useMemo(() => <Message day={getDay(day)} />, [day]);
 
   const measure = () => {
     const el = scroller.current;
@@ -276,12 +313,14 @@ function Panel({ day, width, height, opacity, onSwipe }: PanelProps) {
   };
   useEffect(() => {
     const el = scroller.current!;
-    el.focus({ preventScroll: true });
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     observer.observe(el.firstElementChild!);
     return () => observer.disconnect();
   }, []);
+  useEffect(() => {
+    if (shown) scroller.current!.focus({ preventScroll: true });
+  }, [shown]);
 
   // A swipe down counts only when it starts with the text scrolled to the top.
   const start = (e: TouchEvent) => {
@@ -312,7 +351,11 @@ function Panel({ day, width, height, opacity, onSwipe }: PanelProps) {
 
   return (
     <motion.div
+      ref={ref}
       className="panel"
+      data-waiting={!shown || undefined}
+      inert={!shown}
+      aria-hidden={!shown || undefined}
       style={{ width, height, opacity, top: pull, bottom: pullUp }}
       data-fade-top={!edge.top || undefined}
       data-fade-bottom={!edge.bottom || undefined}
@@ -322,7 +365,7 @@ function Panel({ day, width, height, opacity, onSwipe }: PanelProps) {
       onTouchCancel={abort}
     >
       <div className="panel-scroll" ref={scroller} tabIndex={0} onScroll={measure}>
-        <Message day={getDay(day)} />
+        {message}
       </div>
     </motion.div>
   );

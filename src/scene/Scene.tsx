@@ -36,7 +36,8 @@ export default function Scene() {
     <Canvas
       flat
       dpr={Math.min(window.devicePixelRatio, DPR_STEPS[quality])}
-      frameloop={hidden ? 'never' : resting ? 'demand' : 'always'}
+      // Paused while the card turns over, so the turn has the whole frame to itself.
+      frameloop={hidden || phase === 'flipping' ? 'never' : resting ? 'demand' : 'always'}
       camera={{ near: 0.1, far: 260, position: [0, 6, 30] }}
       gl={{ antialias: false, powerPreference: 'high-performance', stencil: false }}
       // The canvas is scenery: the Open button and the hidden list carry every action.

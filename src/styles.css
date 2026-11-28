@@ -243,7 +243,8 @@ button {
   box-shadow: 0 24px 60px rgb(0 0 0 / 0.5);
 }
 
-.front {
+.front,
+.cardback {
   padding: 7px;
   background: conic-gradient(
     from 210deg,
@@ -298,7 +299,7 @@ button {
   color-scheme: light;
 }
 
-.card .back {
+.card .cardback {
   transform: rotateY(180deg);
 }
 
@@ -309,6 +310,12 @@ button {
   overflow: hidden;
   border-radius: 18px;
   box-shadow: 0 24px 60px rgb(0 0 0 / 0.5);
+}
+
+.panel[data-waiting] {
+  /* Built ahead of the flip, edge-on and invisible, so turning over has no layout to do. */
+  transform: perspective(1600px) rotateY(-90deg);
+  pointer-events: none;
 }
 
 .panel-scroll {
@@ -460,11 +467,6 @@ button {
   margin-top: 1.75rem;
   overflow: hidden;
   border-radius: 12px;
-}
-
-.video-still {
-  aspect-ratio: 16 / 9;
-  background: #14101c;
 }
 
 @media (max-width: 599px) {

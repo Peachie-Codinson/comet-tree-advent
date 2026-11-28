@@ -11,11 +11,8 @@ const components: Components = {
   a: ({ node: _, ...props }) => <a {...props} target="_blank" rel="noreferrer" />,
 };
 
-/**
- * Title, body, then the video. `still` renders the same layout for the back of the 3D card,
- * where nothing may scroll or load a player.
- */
-export function Message({ day, still = false }: { day: Day; still?: boolean }) {
+/** Title, body, then the video. */
+export function Message({ day }: { day: Day }) {
   return (
     <article className="message" style={{ '--accent': day.color } as CSSProperties}>
       <h1>{day.title}</h1>
@@ -24,17 +21,13 @@ export function Message({ day, still = false }: { day: Day; still?: boolean }) {
       </Markdown>
       {day.youtube && (
         <div className="video">
-          {still ? (
-            <div className="video-still" />
-          ) : (
-            <LiteYouTubeEmbed
-              id={day.youtube}
-              title={`Video for ${day.title}`}
-              params={day.youtubeStart ? `start=${day.youtubeStart}` : ''}
-              poster="hqdefault"
-              webp
-            />
-          )}
+          <LiteYouTubeEmbed
+            id={day.youtube}
+            title={`Video for ${day.title}`}
+            params={day.youtubeStart ? `start=${day.youtubeStart}` : ''}
+            poster="hqdefault"
+            webp
+          />
         </div>
       )}
     </article>
