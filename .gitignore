@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Source scans (the full 78-card deck). Days 1-22 are converted from them by `npm run cards`.
+content/Cards-png/

@@ -38,34 +38,43 @@ export function Layer({ layer, children }: { layer: keyof Tunable['parallax']; c
   return <group ref={group}>{children}</group>;
 }
 
-/** Near dust: soft points circling between the camera and the tree. */
+/** Near dust: soft points drifting between the camera and the tree. With dust parallax at 0 it holds still around the camera. */
 export function Dust() {
   const ref = useRef<Points>(null);
+  const follow = useRef<Group>(null);
   const reduced = useReduced();
   const level = useTuning((t) => t.balance.dust);
+  // The camera dollies in and out as the tree narrows. Move with it, so browsing never sweeps the dust past the lens;
+  // the ring sits where it would with the camera at the base of the tree.
+  useFrame(({ camera }) => {
+    const { helix, camera: cam } = tuning();
+    follow.current!.position.z = camera.position.z - (helix.R + cam.distance);
+  });
   useEffect(() => {
     // Sparkles fills a box. Push its points out into a ring so they never sit inside the tree.
     const pos = ref.current!.geometry.getAttribute('position');
     for (let i = 0; i < pos.count; i++) {
       const a = Math.atan2(pos.getX(i), pos.getZ(i));
       const r = 5.2 + 4.2 * Math.random();
-      pos.setXYZ(i, r * Math.sin(a), pos.getY(i) + 8, r * Math.cos(a));
+      pos.setXYZ(i, r * Math.sin(a), pos.getY(i), r * Math.cos(a));
     }
     pos.needsUpdate = true;
   }, []);
   return (
     <Layer layer="dust">
-      <Sparkles
-        ref={ref}
-        count={150}
-        scale={[14, 30, 14]}
-        size={4}
-        speed={reduced ? 0 : 0.25}
-        opacity={level}
-        noise={0.2}
-        color="#9fb4e8"
-        frustumCulled={false}
-      />
+      <group ref={follow}>
+        <Sparkles
+          ref={ref}
+          count={150}
+          scale={[14, 30, 14]}
+          size={4}
+          speed={reduced ? 0 : 0.25}
+          opacity={level}
+          noise={0.2}
+          color="#9fb4e8"
+          frustumCulled={false}
+        />
+      </group>
     </Layer>
   );
 }

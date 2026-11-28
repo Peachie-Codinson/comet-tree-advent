@@ -45,7 +45,8 @@ export const tunable = {
   },
   /** Fraction of the tree's turn and rise that each layer follows. */
   parallax: {
-    dust: { turn: 0.89, rise: 1.18 },
+    /** 0, 0: the dust holds still while browsing and only drifts. */
+    dust: { turn: 0, rise: 0 },
     haze: { turn: 0.35, rise: 0.2 },
     sky: { turn: 0.98, rise: 1.36 },
   },
@@ -97,6 +98,9 @@ export const palette = {
 };
 
 export const DAYS = 25;
+
+/** Card height / width, matching the art (300 x 527 tarot scans). */
+export const CARD_ASPECT = 527 / 300;
 
 export const accentFor = (day: number, accent?: string) =>
   accent ?? (day === DAYS ? palette.garlandLit : palette.ornaments[(day - 1) % palette.ornaments.length]);

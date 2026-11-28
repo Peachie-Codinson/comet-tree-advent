@@ -11,6 +11,7 @@
     "lint": "oxlint",
     "placeholders": "node scripts/make-placeholders.mjs",
     "deck": "node scripts/make-deck.mjs",
+    "cards": "node scripts/import-cards.mjs",
     "deploy": "node scripts/deploy-pages.mjs"
   },
   "dependencies": {

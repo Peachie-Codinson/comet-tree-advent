@@ -26,12 +26,12 @@ Text with *italics* and **bold**.
 `title`, `art` (a path under `content/`) and `artAlt` (for screen readers) are required. `youtube` takes a link or a
 bare video ID, `youtubeStart` is in seconds, and `accent` colors the ornament and the bars beside subheadings.
 
-Art is 5:7 (1000 x 1400 px): SVG, or WebP under 180 KB. A missing field, bad link or missing image fails the build
+Art is 300:527, the shape of the tarot scans (`CARD_ASPECT` in `src/config.ts`): WebP under 180 KB, or SVG. A missing field, bad link or missing image fails the build
 and names the file, so a typo never ships.
 
-The art is a vector tarot deck drawn by `scripts/make-deck.mjs` (`npm run deck`): the 22 Major Arcana for days
-1-22, then The Eyes, The Mind and The Heart. Edit a card's drawing there and rerun it, or drop in your own image and
-point `art` at it. The messages are still placeholders. `npm run placeholders` recreates only missing files.
+Days 1-22 are the Major Arcana of the Rider-Waite-Smith tarot (Pamela Colman Smith, 1909), converted from the scans
+in `content/Cards-png/` by `npm run cards`. That folder is not committed. Days 23-25, The Eyes, The Mind and The Heart,
+are vector cards drawn by `npm run deck` (`scripts/make-deck.mjs`), which skips any day that has other art. The messages are still placeholders. `npm run placeholders` recreates only missing files.
 
 ## Check your work
 
@@ -74,6 +74,7 @@ The date lock is cosmetic: every message ships in the bundle.
   [Deep Star Maps 2020](https://svs.gsfc.nasa.gov/4851).
 - Stars and Virgo's lines: [d3-celestial](https://github.com/ofrohn/d3-celestial) 0.7.35, BSD-3-Clause
   (`public/sky/d3-celestial-LICENSE.txt`).
+- Tarot: Rider-Waite-Smith deck, art by Pamela Colman Smith (1909).
 - Fonts: Fraunces and Newsreader, SIL Open Font License, through Fontsource.
 
 `scripts/build-sky.mjs` converts the sky sources.

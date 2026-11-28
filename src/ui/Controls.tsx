@@ -87,6 +87,8 @@ export function Credits() {
       Milky Way: <a href="https://svs.gsfc.nasa.gov/4851">NASA/Goddard Space Flight Center Scientific Visualization Studio</a>
       {' · '}
       Stars: <a href="https://github.com/ofrohn/d3-celestial">d3-celestial</a>
+      {' · '}
+      Tarot: Pamela Colman Smith, 1909
     </footer>
   );
 }

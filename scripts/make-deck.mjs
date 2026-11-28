@@ -1,8 +1,8 @@
-// Draws the card deck: 22 Major Arcana for days 1–22, then The Eyes, The Mind and The Heart.
-// Writes content/art/NN.svg. All text is outlined from Fraunces, so the files need no fonts.
+// Draws vector cards: 22 Major Arcana for days 1–22, then The Eyes, The Mind and The Heart.
+// Writes content/art/NN.svg for each day that has no other art (days 1–22 use the tarot scans). All text is outlined from Fraunces, so the files need no fonts.
 //   node scripts/make-deck.mjs            (all cards)
 //   node scripts/make-deck.mjs 7 25       (just these days)
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import opentype from 'opentype.js';
 import wawoff2 from 'wawoff2';
@@ -45,7 +45,9 @@ const GOLD = '#F4CF7C';
 const PALE = '#FFF3D6';
 const NAVY = '#070B1F';
 const W = 1000;
-const H = 1400;
+/** The tarot scans' shape (300 x 527). Emblems are drawn in a 1000 x 1400 box and moved down by DY. */
+const H = Math.round((W * 527) / 300);
+const DY = Math.round((H - 1400) / 2);
 const CX = 500;
 const CY = 720;
 
@@ -674,38 +676,40 @@ function card(index) {
   const random = rng(day * 7 + 3);
   const dots = Array.from({ length: 120 }, () => {
     const x = 60 + random() * 880;
-    const y = 60 + random() * 1280;
+    const y = 60 + random() * (H - 120);
     const r = random() ** 3 * 2.6 + 0.6;
     return `<circle cx="${f(x)}" cy="${f(y)}" r="${f(r)}" opacity="${f(0.25 + random() * 0.6)}"/>`;
   }).join('');
 
-  const title = text(name.toUpperCase(), 500, 1283, name.length > 14 ? 44 : 52, { tracking: 0.12, color: GOLD });
+  // The banner sits at the bottom; B moves it down from where it was on a 1400-high card.
+  const B = H - 1400;
+  const title = text(name.toUpperCase(), 500, 1283 + B, name.length > 14 ? 44 : 52, { tracking: 0.12, color: GOLD });
   const num = text(numeral, 500, 205, 60, { tracking: 0.08, color: PALE });
   const bw = Math.max(title.width + 120, 380);
   const banner =
-    `<path d="M${f(500 - bw / 2)} 1215h${f(bw)}l-26 50l26 50h${f(-bw)}l26 -50z" fill="${NAVY}" stroke="${GOLD}" stroke-width="3"/>` +
-    `<path d="M${f(500 - bw / 2 + 40)} 1232h${f(bw - 80)}M${f(500 - bw / 2 + 40)} 1298h${f(bw - 80)}" stroke="${GOLD}" stroke-width="1.5" opacity=".6"/>`;
+    `<path d="M${f(500 - bw / 2)} ${1215 + B}h${f(bw)}l-26 50l26 50h${f(-bw)}l26 -50z" fill="${NAVY}" stroke="${GOLD}" stroke-width="3"/>` +
+    `<path d="M${f(500 - bw / 2 + 40)} ${1232 + B}h${f(bw - 80)}M${f(500 - bw / 2 + 40)} ${1298 + B}h${f(bw - 80)}" stroke="${GOLD}" stroke-width="1.5" opacity=".6"/>`;
   const cw = Math.max(num.width + 90, 150);
   const cartouche = `<rect x="${f(500 - cw / 2)}" y="130" width="${f(cw)}" height="96" rx="48" fill="${NAVY}" stroke="${GOLD}" stroke-width="3"/>`;
 
-  const arch = `M80 1340V520A420 420 0 0 1 920 520V1340Z`;
+  const arch = `M80 ${H - 60}V520A420 420 0 0 1 920 520V${H - 60}Z`;
   const glowR = day === 25 ? 520 : 420;
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">
 <defs>
 <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#151B3E"/><stop offset="1" stop-color="${NAVY}"/></linearGradient>
-<radialGradient id="glow" cx="500" cy="${CY}" r="${glowR}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${accent}" stop-opacity=".34"/><stop offset=".55" stop-color="${accent}" stop-opacity=".1"/><stop offset="1" stop-color="${accent}" stop-opacity="0"/></radialGradient>
+<radialGradient id="glow" cx="500" cy="${CY + DY}" r="${glowR}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${accent}" stop-opacity=".34"/><stop offset=".55" stop-color="${accent}" stop-opacity=".1"/><stop offset="1" stop-color="${accent}" stop-opacity="0"/></radialGradient>
 <clipPath id="inside"><path d="${arch}"/></clipPath>
 </defs>
 <rect width="${W}" height="${H}" fill="url(#bg)"/>
 <g fill="${PALE}">${dots}</g>
 <rect width="${W}" height="${H}" fill="url(#glow)"/>
 <path d="${arch}" fill="${NAVY}" fill-opacity=".35"/>
-<g clip-path="url(#inside)">${draw(accent, soft).join('\n')}</g>
-<rect x="30" y="30" width="940" height="1340" rx="34" fill="none" stroke="${GOLD}" stroke-width="5"/>
-<rect x="46" y="46" width="908" height="1308" rx="24" fill="none" stroke="${GOLD}" stroke-width="1.5" opacity=".55"/>
+<g clip-path="url(#inside)"><g transform="translate(0 ${DY})">${draw(accent, soft).join('\n')}</g></g>
+<rect x="30" y="30" width="940" height="${H - 60}" rx="34" fill="none" stroke="${GOLD}" stroke-width="5"/>
+<rect x="46" y="46" width="908" height="${H - 92}" rx="24" fill="none" stroke="${GOLD}" stroke-width="1.5" opacity=".55"/>
 <path d="${arch}" fill="none" stroke="${GOLD}" stroke-width="4"/>
-<path d="M100 1340V528A400 400 0 0 1 900 528V1340" fill="none" stroke="${GOLD}" stroke-width="1.5" opacity=".5"/>
-${[[60, 1340], [940, 1340], [940, 60]].map(([x, y]) => `<path d="${twinkle(x, y, 22)}" fill="${GOLD}"/>`).join('')}
+<path d="M100 ${H - 60}V528A400 400 0 0 1 900 528V${H - 60}" fill="none" stroke="${GOLD}" stroke-width="1.5" opacity=".5"/>
+${[[60, H - 60], [940, H - 60], [940, 60]].map(([x, y]) => `<path d="${twinkle(x, y, 22)}" fill="${GOLD}"/>`).join('')}
 ${cartouche}${num.svg}
 ${banner}${title.svg}
 </svg>
@@ -715,8 +719,11 @@ ${banner}${title.svg}
 // ---------- main ----------
 const only = process.argv.slice(2).map(Number);
 mkdirSync('content/art', { recursive: true });
+/** Days with their own art (the tarot scans from import-cards) keep it. */
+const supplied = (nn) => readdirSync('content/art').some((f) => f.startsWith(`${nn}.`) && !f.endsWith('.svg'));
 for (let i = 0; i < CARDS.length; i++) {
   if (only.length && !only.includes(i + 1)) continue;
+  if (supplied(String(i + 1).padStart(2, '0'))) continue;
   const svg = card(i);
   const file = `content/art/${String(i + 1).padStart(2, '0')}.svg`;
   writeFileSync(file, svg);

@@ -3,7 +3,7 @@ import { useDrag } from '@use-gesture/react';
 import { animate, motion, useMotionValue, usePresence, useSpring, useTransform } from 'motion/react';
 import { useEffect, useRef, useState, type PointerEvent, type TouchEvent } from 'react';
 import { flushSync } from 'react-dom';
-import { DAYS, motionSpec } from '../config';
+import { CARD_ASPECT, DAYS, motionSpec } from '../config';
 import { getDay } from '../content';
 import { prefersReducedMotion } from '../reducedMotion';
 import { useStore } from '../store';
@@ -13,11 +13,11 @@ import { Front, Message } from './Reader';
 const SWIPE_CLOSE_PX = 120;
 const PHONE_MAX = 600;
 
-/** 5:7, the smaller of 78% of the height and 86% of the width. The star's card is larger. */
+/** The art's shape, the smaller of 78% of the height and 86% of the width. The star's card is larger. */
 export function cardSize(day: number, vw: number, vh: number) {
   const [tall, wide] = day === DAYS ? [0.86, 0.94] : [0.78, 0.86];
-  const h = Math.min(vh * tall, vw * wide * 1.4);
-  return { w: h / 1.4, h };
+  const h = Math.min(vh * tall, vw * wide * CARD_ASPECT);
+  return { w: h / CARD_ASPECT, h };
 }
 
 const readingSize = (day: number, vw: number, vh: number) =>
