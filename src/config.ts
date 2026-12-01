@@ -9,6 +9,11 @@ export const config = {
   timezone: undefined as string | undefined,
   /** Ask for motion data on the first card opening (iOS) and nudge the background by tilt. */
   phoneTilt: true,
+  /**
+   * GoatCounter site code for visit and card counts: 'xyz' for https://xyz.goatcounter.com.
+   * undefined = no counting.
+   */
+  goatcounter: undefined as string | undefined,
 };
 
 export const tunable = {

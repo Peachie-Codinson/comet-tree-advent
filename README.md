@@ -87,6 +87,12 @@ Before the workflow, the site was served from the `gh-pages` branch. `npm run de
 and `npm run pages:watch` / `pages:sync` (republish `main` from this computer) still work if Pages > Source is
 switched back to "Deploy from a branch".
 
+## Counts
+
+With `goatcounter` set in `src/config.ts` to a [GoatCounter](https://www.goatcounter.com) site code, the live site
+counts visits, and each time a day's card is opened (`open-day-7`) and turned over to read (`read-day-7`). No
+cookies, and only totals, never who. Dev builds and the `?preview`, `?day`, `?test` and `?proof` views are not counted.
+
 The date lock is cosmetic: every message ships in the bundle.
 
 ## Credits
