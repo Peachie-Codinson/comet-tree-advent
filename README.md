@@ -94,7 +94,7 @@ The date lock is cosmetic: every message ships in the bundle.
 
 - Milky Way: NASA/Goddard Space Flight Center Scientific Visualization Studio,
   [Deep Star Maps 2020](https://svs.gsfc.nasa.gov/4851).
-- Stars and Virgo's lines: [d3-celestial](https://github.com/ofrohn/d3-celestial) 0.7.35, BSD-3-Clause
+- Stars: [d3-celestial](https://github.com/ofrohn/d3-celestial) 0.7.35, BSD-3-Clause
   (`public/sky/d3-celestial-LICENSE.txt`).
 - Tarot: Rider-Waite-Smith deck, art by Pamela Colman Smith (1909).
 - Fonts: Fraunces and Newsreader, SIL Open Font License, through Fontsource.

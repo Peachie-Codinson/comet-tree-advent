@@ -9,14 +9,17 @@ import {
   Color,
   FileLoader,
   LinearFilter,
+  PerspectiveCamera,
   RepeatWrapping,
   ShaderMaterial,
   SRGBColorSpace,
+  Vector3,
 } from 'three';
 import { palette } from '../config';
 import { tuning, useTuning } from '../tuning';
 import { Layer } from './Parallax';
 import { rt } from './runtime';
+import { VIRGO_LINES, VIRGO_STARS } from './virgo';
 
 const url = (file: string) => `${import.meta.env.BASE_URL}sky/${file}`;
 const RAD = Math.PI / 180;
@@ -144,7 +147,10 @@ function Stars() {
   const dpr = useThree((s) => s.viewport.dpr);
 
   const geometry = useMemo(() => {
-    const { features } = JSON.parse(text) as { features: StarFeature[] };
+    // Virgo's own stars are drawn with its figure, which shrinks to fit narrow screens.
+    const features = (JSON.parse(text) as { features: StarFeature[] }).features.filter(
+      ({ geometry: g }) => !isVirgoStar(...g.coordinates),
+    );
     const pos = new Float32Array(features.length * 3);
     const color = new Float32Array(features.length * 3);
     const info = new Float32Array(features.length * 2); // magnitude, seed
@@ -206,31 +212,90 @@ function Stars() {
   return <points geometry={geometry} material={material} renderOrder={-3} frustumCulled={false} />;
 }
 
+const VIRGO = Object.values(VIRGO_STARS);
+const isVirgoStar = (ra: number, dec: number) =>
+  VIRGO.some((v) => Math.abs(v.dec - dec) < 0.005 && Math.abs(((v.ra - ra + 540) % 360) - 180) < 0.005);
+
+const VIRGO_VERTEX = /* glsl */ `
+  attribute vec2 aSky; // offset from the anchor on the tangent plane: east, north
+  uniform vec3 uA, uE, uN;
+  uniform float uK, uRadius;
+  ${shadeGLSL}
+  vec4 virgoPosition() {
+    vec3 dir = normalize(uA + uK * (aSky.x * uE + aSky.y * uN));
+    return projectionMatrix * modelViewMatrix * vec4(dir * uRadius, 1.0);
+  }
+`;
+
+/**
+ * Virgo's figure and its stars. Each point is kept as an offset on the sky's tangent plane at the
+ * anchor, so the whole figure can shrink about the anchor until it fits a narrow screen.
+ */
 function Virgo() {
-  const text = useLoader(FileLoader, url('virgo.lines.json')) as string;
-  const geometry = useMemo(() => {
-    const lines = JSON.parse(text) as [number, number][][];
-    const pos: number[] = [];
-    for (const line of lines) {
-      for (let i = 1; i < line.length; i++) {
-        for (const point of [line[i - 1], line[i]]) pos.push(...direction(...point).map((v) => v * RADIUS * 0.94));
-      }
-    }
-    return new BufferGeometry().setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
-  }, [text]);
-  useEffect(() => () => geometry.dispose(), [geometry]);
-  const material = useMemo(
+  const { ra, dec } = useTuning((t) => t.sky);
+  const dpr = useThree((s) => s.viewport.dpr);
+
+  const { lines, dots, basis, extent } = useMemo(() => {
+    const a = direction(ra, dec);
+    // East and north at the anchor: the directions of growing RA and declination.
+    const e = norm(sub(direction(ra + 0.01, dec), a));
+    const n = norm(sub(direction(ra, dec + 0.01), a));
+    const flat = (star: { ra: number; dec: number }) => {
+      const v = direction(star.ra, star.dec);
+      const d = dot(v, a);
+      return [dot(v, e) / d, dot(v, n) / d] as const;
+    };
+    const lines = new BufferGeometry();
+    const sky = VIRGO_LINES.flatMap(([p, q]) => [...flat(VIRGO_STARS[p]), ...flat(VIRGO_STARS[q])]);
+    lines.setAttribute('aSky', new BufferAttribute(new Float32Array(sky), 2));
+    lines.setAttribute('position', new BufferAttribute(new Float32Array((sky.length / 2) * 3), 3));
+    const dots = new BufferGeometry();
+    dots.setAttribute('aSky', new BufferAttribute(new Float32Array(VIRGO.flatMap((v) => flat(v))), 2));
+    // Brightness, compressed so the faint ones still show; Spica, at magnitude 1, is 1.
+    dots.setAttribute('aBright', new BufferAttribute(new Float32Array(VIRGO.map((v) => 10 ** (-0.2 * (v.mag - 1)))), 1));
+    dots.setAttribute('position', new BufferAttribute(new Float32Array(VIRGO.length * 3), 3));
+    const points = VIRGO.map(flat);
+    const extent = {
+      x: Math.max(...points.map(([x]) => Math.abs(x))),
+      top: Math.max(...points.map(([, y]) => y)),
+    };
+    return { lines, dots, basis: { a, e, n }, extent };
+  }, [ra, dec]);
+  useEffect(
+    () => () => {
+      lines.dispose();
+      dots.dispose();
+    },
+    [lines, dots],
+  );
+
+  const uniforms = useMemo(
+    () => ({
+      ...shade,
+      uA: { value: new Vector3() },
+      uE: { value: new Vector3() },
+      uN: { value: new Vector3() },
+      uK: { value: 1 },
+      uRadius: { value: RADIUS * 0.94 },
+      uLevel: { value: 0 },
+      uDpr: { value: 1 },
+      uTime: { value: 0 },
+    }),
+    [],
+  );
+  const lineMaterial = useMemo(
     () =>
       new ShaderMaterial({
         transparent: true,
         depthWrite: false,
         depthTest: false,
         blending: AdditiveBlending,
-        uniforms: { ...shade, uLevel: { value: 0 }, uColor: { value: new Color(palette.halo) } },
+        uniforms: { ...uniforms, uColor: { value: new Color(palette.halo) } },
         vertexShader: /* glsl */ `
+          ${VIRGO_VERTEX}
           varying vec4 vClip;
           void main() {
-            vClip = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            vClip = virgoPosition();
             gl_Position = vClip;
           }`,
         fragmentShader: /* glsl */ `
@@ -242,11 +307,83 @@ function Virgo() {
             gl_FragColor = vec4(uColor, uLevel * treeShade(vClip));
           }`,
       }),
-    [],
+    [uniforms],
   );
-  useEffect(() => () => material.dispose(), [material]);
-  useFrame(() => {
-    material.uniforms.uLevel.value = tuning().balance.virgoLines;
+  // Both materials share these uniform objects, so setting them once sets both.
+  // Each star a soft glowing dot on the figure; Spica, the brightest, with a wide halo.
+  const dotMaterial = useMemo(
+    () =>
+      new ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        depthTest: false,
+        blending: AdditiveBlending,
+        uniforms: { ...uniforms, uColor: { value: new Color(palette.halo) } },
+        vertexShader: /* glsl */ `
+          ${VIRGO_VERTEX}
+          attribute float aBright;
+          uniform float uDpr, uLevel, uTime;
+          varying float vBright, vLight;
+          void main() {
+            gl_Position = virgoPosition();
+            float tw = 1.0 + 0.1 * sin(uTime * 1.3 + aBright * 40.0);
+            vBright = aBright;
+            vLight = uLevel * tw * treeShade(gl_Position);
+            gl_PointSize = (10.0 + 30.0 * aBright) * uDpr;
+          }`,
+        fragmentShader: /* glsl */ `
+          uniform vec3 uColor;
+          varying float vBright, vLight;
+          void main() {
+            float d = length(gl_PointCoord - 0.5) * 2.0;
+            // A crisp bright core and a soft halo, both stronger the brighter the star.
+            float r = mix(0.3, 0.2, vBright);
+            float core = 1.0 - smoothstep(r * 0.5, r, d);
+            float halo = exp(-d * d * 7.0) * (0.3 + 0.5 * vBright);
+            float a = (core * (0.75 + 0.25 * vBright) + halo) * (1.0 - smoothstep(0.85, 1.0, d));
+            vec3 c = mix(uColor, vec3(1.0), core * 0.8);
+            gl_FragColor = vec4(c * min(1.0, vLight * 1.3), a);
+          }`,
+      }),
+    [uniforms],
+  );
+  useEffect(
+    () => () => {
+      lineMaterial.dispose();
+      dotMaterial.dispose();
+    },
+    [lineMaterial, dotMaterial],
+  );
+
+  useFrame(({ camera, size }) => {
+    const u = uniforms;
+    u.uA.value.set(...basis.a);
+    u.uE.value.set(...basis.e);
+    u.uN.value.set(...basis.n);
+    // Shrink about the anchor until the figure fits across the screen, and under its top edge.
+    const tanV = Math.tan(((camera as PerspectiveCamera).fov * Math.PI) / 360);
+    const tanH = tanV * (size.width / size.height);
+    const lift = Math.tan(tuning().sky.lift * RAD);
+    const across = (0.9 * tanH) / extent.x;
+    const below = (0.9 * tanV - lift) / extent.top;
+    u.uK.value = Math.min(1, across, Math.max(0.3, below));
+    u.uLevel.value = tuning().balance.virgoLines;
+    u.uDpr.value = dpr;
+    u.uTime.value = rt.time;
   });
-  return <lineSegments geometry={geometry} material={material} renderOrder={-3} frustumCulled={false} />;
+
+  return (
+    <>
+      <lineSegments geometry={lines} material={lineMaterial} renderOrder={-3} frustumCulled={false} />
+      <points geometry={dots} material={dotMaterial} renderOrder={-3} frustumCulled={false} />
+    </>
+  );
 }
+
+type V3 = [number, number, number];
+const sub = (p: V3, q: V3): V3 => [p[0] - q[0], p[1] - q[1], p[2] - q[2]];
+const dot = (p: V3, q: V3) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+const norm = (p: V3): V3 => {
+  const l = Math.hypot(...p);
+  return [p[0] / l, p[1] / l, p[2] / l];
+};

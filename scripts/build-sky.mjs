@@ -1,19 +1,18 @@
 // One-off: converts the sky sources into public/sky/.
-//   node scripts/build-sky.mjs <milkyway_2020_4k.exr> <stars.6.json> <constellations.lines.json>
+//   node scripts/build-sky.mjs <milkyway_2020_4k.exr> <stars.6.json>
+// Virgo's figure is hand-entered in src/scene/virgo.ts.
 // Sources are listed in README.md.
-import { readFileSync, writeFileSync, mkdirSync, copyFileSync } from 'node:fs';
+import { readFileSync, mkdirSync, copyFileSync } from 'node:fs';
 import { EXRLoader } from 'three/addons/loaders/EXRLoader.js';
 import { FloatType } from 'three';
 import sharp from 'sharp';
 
-const [exr, stars, lines] = process.argv.slice(2);
-if (!lines) throw new Error('usage: build-sky.mjs <exr> <stars.6.json> <constellations.lines.json>');
+const [exr, stars] = process.argv.slice(2);
+if (!stars) throw new Error('usage: build-sky.mjs <exr> <stars.6.json>');
 mkdirSync('public/sky', { recursive: true });
 
 copyFileSync(stars, 'public/sky/stars.6.json');
 
-const virgo = JSON.parse(readFileSync(lines, 'utf8')).features.find((f) => f.id === 'Vir');
-writeFileSync('public/sky/virgo.lines.json', JSON.stringify(virgo.geometry.coordinates));
 
 const buf = readFileSync(exr);
 const { data, width, height } = new EXRLoader()
