@@ -93,7 +93,13 @@ export const palette = {
   skyBottom: '#070B1F',
   skyTop: '#141A3A',
   garlandMuted: '#3A4160',
-  garlandLit: '#FFC96B',
+  /** The comet's tail: an icy ion blue, and the near-white glints in it. */
+  garlandLit: '#7ED2FF',
+  garlandGlint: '#E2F5FF',
+  /** The comet's head, the star: a yellow-white core in a golden halo. */
+  starCore: '#FFF4C2',
+  starHalo: '#FFD24A',
+  starEmber: '#FFC23D',
   spark: '#FFF3D6',
   halo: '#BDE7FF',
   ornaments: ['#E5484D', '#2F9E6B', '#F2B84B', '#7CC4F5', '#A970D8', '#FF8A65'],
@@ -105,4 +111,4 @@ export const DAYS = 25;
 export const CARD_ASPECT = 527 / 300;
 
 export const accentFor = (day: number, accent?: string) =>
-  accent ?? (day === DAYS ? palette.garlandLit : palette.ornaments[(day - 1) % palette.ornaments.length]);
+  accent ?? (day === DAYS ? palette.starHalo : palette.ornaments[(day - 1) % palette.ornaments.length]);

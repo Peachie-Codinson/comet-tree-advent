@@ -143,7 +143,7 @@ function Tinsel() {
           uTime: { value: 0 },
           uPx: { value: 1 },
           uGold: { value: new Color(palette.garlandLit) },
-          uWhite: { value: new Color(palette.spark) },
+          uWhite: { value: new Color(palette.garlandGlint) },
           uMuted: { value: new Color(palette.garlandMuted) },
         },
         vertexShader: /* glsl */ `
@@ -203,7 +203,7 @@ function Spark() {
   const helix = useTuning((t) => t.helix);
   const size = useTuning((t) => t.ornament);
   const uniforms = useMemo(
-    () => ({ uScale: { value: 0.55 }, uOffset: { value: new Vector3() }, uGlow: { value: 1 }, uColor: { value: new Color(palette.spark) } }),
+    () => ({ uScale: { value: 0.55 }, uOffset: { value: new Vector3() }, uGlow: { value: 1 }, uColor: { value: new Color(palette.garlandGlint) } }),
     [],
   );
 

@@ -21,7 +21,7 @@ const HEAD_FRAGMENT = /* glsl */ `
     float cut = smoothstep(1.0, 0.25, d);
     // Ember: small, warm and below the bloom threshold.
     vec3 ember = uEmber * (exp(-d * d * 560.0) * 0.5 + exp(-d * 20.0) * 0.14);
-    // Flare: hot core, cyan halo, four long rays and four short ones.
+    // Flare: hot yellow-white core, golden halo, four long rays and four short ones.
     vec2 r = vec2(vP.x + vP.y, vP.x - vP.y) * 0.7071;
     float rays = ray(vP, 90.0, 4.2) + ray(vP.yx, 90.0, 5.4) + 0.4 * (ray(r, 120.0, 11.0) + ray(r.yx, 120.0, 11.0));
     float core = exp(-d * d * 620.0) * 2.4;
@@ -32,7 +32,7 @@ const HEAD_FRAGMENT = /* glsl */ `
     gl_FragColor = vec4(mix(ember, flare * uPulse, uFlare) * cut, 1.0);
   }`;
 
-/** The star: a dim ember until December 25, then a white-gold core, a pale halo and a burst. */
+/** The star, the comet's head: a dim ember until December 25, then a yellow-white core, a golden halo and a burst. */
 export function CometHead() {
   const H = useTuning((t) => t.helix.H);
   const opened = useStore((s) => s.opened.includes(DAYS));
@@ -47,9 +47,9 @@ export function CometHead() {
       uPulse: { value: 1 },
       uOpened: { value: 0 },
       uTime: { value: 0 },
-      uCore: { value: new Color(palette.spark) },
-      uHalo: { value: new Color(palette.halo) },
-      uEmber: { value: new Color(palette.garlandLit) },
+      uCore: { value: new Color(palette.starCore) },
+      uHalo: { value: new Color(palette.starHalo) },
+      uEmber: { value: new Color(palette.starEmber) },
     }),
     [],
   );
@@ -95,8 +95,8 @@ export function CometHead() {
           uBurst: { value: 0 },
           uFlare: { value: 0 },
           uPx: { value: 1 },
-          uCore: { value: new Color(palette.spark) },
-          uHalo: { value: new Color(palette.halo) },
+          uCore: { value: new Color(palette.starCore) },
+          uHalo: { value: new Color(palette.starHalo) },
         },
         vertexShader: /* glsl */ `
           attribute vec2 aSeed;
