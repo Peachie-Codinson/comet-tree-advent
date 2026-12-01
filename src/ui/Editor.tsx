@@ -89,7 +89,7 @@ export default function Editor({ onClose }: { onClose(): void }) {
   };
 
   return (
-    <div className="editor" role="dialog" aria-modal="true" aria-label="Message editor">
+    <div className="editor" role="dialog" aria-modal="true" aria-label="Message editor" data-own-input>
       <section className="editor-write">
         <header className="editor-bar">
           <label htmlFor={pickId}>File</label>

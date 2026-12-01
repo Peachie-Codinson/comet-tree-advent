@@ -45,10 +45,13 @@ export function useCarouselInput() {
 
   useEffect(() => {
     const go = (day: number) => useStore.getState().move(day);
+    /** Text fields, and overlays such as the ?test editor, keep their own keys and scrolling. */
+    const ownsInput = (e: Event) =>
+      !!(e.target as Element).closest?.('input, textarea, select, [contenteditable], [data-own-input]');
 
     function onKey(e: KeyboardEvent) {
       const { phase, target, unlocked, requestOpen } = useStore.getState();
-      if (phase !== 'browsing' || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (phase !== 'browsing' || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || ownsInput(e)) return;
       const here = centeredDay(target);
       switch (e.key) {
         case 'ArrowRight':
@@ -80,7 +83,7 @@ export function useCarouselInput() {
     let idle = 0;
     function onWheel(e: WheelEvent) {
       const { phase, target } = useStore.getState();
-      if (phase !== 'browsing') return;
+      if (phase !== 'browsing' || ownsInput(e)) return;
       e.preventDefault();
       const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1;
       // Scrolling up climbs the tree, like the up arrow. Sideways follows the right arrow.
