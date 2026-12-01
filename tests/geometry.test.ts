@@ -11,16 +11,27 @@ import {
   stepAngle,
   stepHeight,
   tOf,
+  sOf,
+  ornamentBoost,
   verticalTan,
 } from '../src/geometry/helix';
 
 const h = tunable.helix;
 
 describe('helix', () => {
-  it('spaces ornaments equally in height and angle', () => {
+  it('spaces ornaments about evenly along the garland, not crowded near the star', () => {
     expect(stepHeight(h)).toBeCloseTo(h.H / 24);
     expect((stepAngle(h) * 180) / Math.PI).toBeCloseTo((360 * h.N) / 24);
-    for (let k = 2; k <= 25; k++) expect(pointAt(h, tOf(k))[1] - pointAt(h, tOf(k - 1))[1]).toBeCloseTo(h.H / 24);
+    const gaps = [];
+    for (let k = 2; k <= 25; k++) {
+      const [a, b] = [pointAt(h, tOf(k - 1)), pointAt(h, tOf(k))];
+      expect(b[1]).toBeGreaterThan(a[1]);
+      gaps.push(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]));
+    }
+    expect(Math.min(...gaps) / Math.max(...gaps)).toBeGreaterThan(0.4); // 0.11 with even height steps
+  });
+  it('maps days and curve parameter both ways', () => {
+    for (const s of [1, 3.5, 12, 24, 25]) expect(sOf(tOf(s))).toBeCloseTo(s);
   });
   it('runs from the front of the base to the apex', () => {
     expect(pointAt(h, tOf(1))).toEqual([0, 0, h.R]);
@@ -47,16 +58,26 @@ describe('helix', () => {
     expect(Math.hypot(tail[0], tail[2])).toBeGreaterThan(h.R * (1 + h.overshoot));
   });
   it('lights up to the ornament of the day, and nothing before day 1', () => {
-    expect(litHeight(h, 5)).toBeCloseTo((h.H * 4) / 24);
+    expect(litHeight(h, 5)).toBeCloseTo(h.H * tOf(5));
     expect(litHeight(h, 25)).toBeCloseTo(h.H);
     expect(litHeight(h, 0)).toBeLessThan(-h.H * h.overshoot);
   });
-  it('keeps resting ornaments clear of their neighbors', () => {
+  it('keeps resting ornaments clear of their neighbors, even at phone size', () => {
+    const phone = ornamentBoost(tunable.ornament, 390 / 844).rest;
+    expect(phone).toBeCloseTo(tunable.ornament.phoneRest);
     for (let k = 1; k < 24; k++) {
-      const a = ornamentDiameter(h, tunable.ornament, k);
-      const b = ornamentDiameter(h, tunable.ornament, k + 1);
-      expect(a / 2 + b / 2).toBeLessThan(stepHeight(h));
+      const [p, q] = [pointAt(h, tOf(k)), pointAt(h, tOf(k + 1))];
+      const gap = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]);
+      // The tallest figures are drawn up to 1.45 times a bauble.
+      const a = ornamentDiameter(h, tunable.ornament, k) * phone * 1.45;
+      const b = ornamentDiameter(h, tunable.ornament, k + 1) * phone * 1.45;
+      expect(a / 2 + b / 2).toBeLessThan(gap);
     }
+  });
+  it('draws no larger on a wide screen', () => {
+    const wide = ornamentBoost(tunable.ornament, 16 / 9);
+    expect(wide.rest).toBe(1);
+    expect(wide.focus(2)).toBe(2);
   });
   it('fits one neighbor on each side of an upright iPhone', () => {
     const aspect = 390 / 844;

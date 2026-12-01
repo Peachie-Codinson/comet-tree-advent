@@ -8,8 +8,24 @@ export interface Helix {
 }
 export type Vec3 = [x: number, y: number, z: number];
 
+/**
+ * How the days ease up the curve: 1 = equal steps in height, which crowds them near the star where
+ * the spiral is small. Below 1 the steps grow toward the top, keeping neighbors about evenly apart.
+ */
+export const SPREAD = 0.65;
+
 /** Fractional ornament index s (1 to 25) to curve parameter t (0 to 1). */
-export const tOf = (s: number) => (s - 1) / (DAYS - 1);
+export function tOf(s: number) {
+  const u = (s - 1) / (DAYS - 1);
+  // Past the star (a drag beyond the end) it carries on evenly.
+  return u <= 1 ? 1 - (1 - u) ** SPREAD : u;
+}
+
+/** The inverse of tOf: the fractional day at curve parameter t. */
+export function sOf(t: number) {
+  const u = t <= 1 ? 1 - (1 - t) ** (1 / SPREAD) : t;
+  return u * (DAYS - 1) + 1;
+}
 
 export const heightAt = (h: Helix, t: number) => h.H * t;
 export const angleAt = (h: Helix, t: number) => 2 * Math.PI * h.N * t;
@@ -42,6 +58,19 @@ export const litHeight = (h: Helix, d: number) =>
 
 export const ornamentDiameter = (h: Helix, size: { base: number; top: number }, day: number) =>
   stepHeight(h) * (size.base + (size.top - size.base) * tOf(day));
+
+/**
+ * How much larger the ornaments are drawn on an upright screen, at rest and when centered: in full
+ * at a phone's shape (width/height 0.65 or less), easing off to none at square.
+ */
+export function ornamentBoost(size: { phoneRest: number; phoneFocus: number }, aspect: number) {
+  const x = Math.min(1, Math.max(0, (1 - aspect) / 0.35));
+  const k = x * x * (3 - 2 * x);
+  const rest = 1 + (size.phoneRest - 1) * k;
+  const centered = 1 + (size.phoneFocus - 1) * k;
+  /** focus: the growth when centered, on top of the rest size. */
+  return { rest, focus: (focusScale: number) => (focusScale * centered) / rest };
+}
 
 /** tan(half vertical fov). Upright screens widen until one neighbor fits on each side. */
 export function verticalTan(

@@ -3,7 +3,7 @@ import { easing } from 'maath';
 import { useEffect } from 'react';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { DAYS, motionSpec } from '../config';
-import { heightAt, litHeight, ornamentDiameter, pointAt, radiusAt, rotationFor, stepHeight, tOf, verticalTan } from '../geometry/helix';
+import { heightAt, litHeight, ornamentBoost, ornamentDiameter, pointAt, radiusAt, rotationFor, stepHeight, tOf, verticalTan } from '../geometry/helix';
 import { picker } from '../picker';
 import { prefersReducedMotion } from '../reducedMotion';
 import { isCardUp, useStore, type FlyRect } from '../store';
@@ -110,12 +110,13 @@ export function CameraRig() {
     if (flared && !reduced) rt.burst += dt;
     easing.damp(rt, 'pop', isCardUp(store.phase) ? 1 : 0, 0.15, dt);
 
-    // Screw motion: the turn and the rise are both linear in s.
+    // Screw motion: the turn and the rise both follow the garland's parameter t(s).
     const t = tOf(rt.s);
     rt.phi = rotationFor(helix, rt.s);
     rt.camY = heightAt(helix, t);
 
     const aspect = size.width / size.height;
+    rt.aspect = aspect;
     const tan = verticalTan(helix, cam, aspect);
     const fov = (2 * Math.atan(tan) * 180) / Math.PI;
     if (Math.abs(camera.fov - fov) > 1e-3) {
@@ -152,6 +153,8 @@ function pick(x: number, y: number, camera: PerspectiveCamera, size: { width: nu
   const px = size.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
   const c = Math.cos(rt.phi);
   const s = Math.sin(rt.phi);
+  const boost = ornamentBoost(ornament, size.width / size.height);
+  const focusScale = boost.focus(ornament.focusScale);
   const toScreen = (p: Vector3) => {
     p.project(camera);
     return [(p.x * 0.5 + 0.5) * size.width, (-p.y * 0.5 + 0.5) * size.height] as const;
@@ -164,7 +167,7 @@ function pick(x: number, y: number, camera: PerspectiveCamera, size: { width: nu
     const far = v.z < -0.2;
     const depth = camera.position.z - v.z;
     if (depth <= 0) continue;
-    const focus = 1 + (ornament.focusScale - 1) * Math.max(0, 1 - Math.abs(rt.s - day));
+    const focus = 1 + (focusScale - 1) * Math.max(0, 1 - Math.abs(rt.s - day));
     let d: number;
     if (day === DAYS) {
       // The star sits on its point.
@@ -172,7 +175,7 @@ function pick(x: number, y: number, camera: PerspectiveCamera, size: { width: nu
       w.copy(v);
     } else {
       const model = modelForDay(day);
-      d = ornamentDiameter(helix, ornament, day) * model.scale * focus;
+      d = ornamentDiameter(helix, ornament, day) * boost.rest * model.scale * focus;
       w.copy(v).setY(v.y - (model.top + 0.5) * d);
     }
     const reach = Math.max(FINGER_PX, ((d / 2) * px) / depth + MARGIN_PX);
@@ -200,7 +203,8 @@ function project(day: number, camera: PerspectiveCamera, size: { width: number; 
   const t = tOf(day);
   // The ornament hangs from its loop on the garland; the card leaves from its middle.
   const model = day < DAYS ? modelForDay(day) : null;
-  const d = ornamentDiameter(helix, ornament, day) * ornament.focusScale * (model?.scale ?? 1);
+  const boost = ornamentBoost(ornament, size.width / size.height);
+  const d = ornamentDiameter(helix, ornament, day) * boost.rest * boost.focus(ornament.focusScale) * (model?.scale ?? 1);
   v.set(0, heightAt(helix, t) - (model ? model.top * d : 0), Math.max(0, radiusAt(helix, t)));
   const depth = camera.position.z - v.z;
   const px = size.height / (2 * depth * Math.tan((camera.fov * Math.PI) / 360));

@@ -33,6 +33,8 @@ export const rt = {
   time: 0,
   /** Extra size of the ornament whose card is out. */
   pop: 0,
+  /** The canvas's width / height, which decides the ornaments' phone sizes. */
+  aspect: typeof innerWidth === 'number' ? innerWidth / innerHeight : 1,
 };
 
 if (import.meta.env.DEV) (window as unknown as { rt: unknown }).rt = rt;

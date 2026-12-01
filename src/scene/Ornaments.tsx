@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { Color, InstancedBufferAttribute, InstancedMesh, Matrix4, Quaternion, ShaderMaterial, Vector3 } from 'three';
 import { DAYS, motionSpec, palette } from '../config';
 import { days } from '../content';
-import { angleAt, ornamentDiameter, pointAt, radiusAt, stepHeight, tOf } from '../geometry/helix';
+import { angleAt, ornamentBoost, ornamentDiameter, pointAt, radiusAt, stepHeight, tOf } from '../geometry/helix';
 import { prefersReducedMotion } from '../reducedMotion';
 import type { OrnamentShape } from '../schema';
 import { useStore } from '../store';
@@ -203,7 +203,8 @@ export function Ornaments() {
     u.uSoft.value = stepHeight(helix) * 0.1;
     u.uPhi.value = rt.phi;
     u.uS.value = rt.s;
-    u.uFocus.value = size.focusScale;
+    const boost = ornamentBoost(size, rt.aspect);
+    u.uFocus.value = boost.focus(size.focusScale);
     u.uPop.value = rt.pop;
     u.uRing.value = tuning().balance.mutedRing;
     u.uPulse.value = 1 + 0.15 * Math.sin((rt.time * 2 * Math.PI) / motionSpec.pulseSeconds);
@@ -244,7 +245,7 @@ export function Ornaments() {
       if (!mesh) continue;
       const a = angleAt(helix, t);
       const model = ornamentModel(slot.shape);
-      const d = ornamentDiameter(helix, size, day) * model.scale;
+      const d = ornamentDiameter(helix, size, day) * boost.rest * model.scale;
       // The loop sits on the garland and the ornament hangs below it.
       const hang = model.top * d;
       // Swing direction in the tree's frame: along the garland's tangent and outward.

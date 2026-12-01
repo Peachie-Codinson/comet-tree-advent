@@ -28,6 +28,9 @@ export const tunable = {
     top: 0.68,
     /** Growth of the centered ornament. */
     focusScale: 2.35,
+    /** On an upright phone: the size at rest, and when centered, against a wide screen's. */
+    phoneRest: 1.5,
+    phoneFocus: 1.75,
     /** How much the hanging ornaments swing when the tree turns, and in the breeze. 0 = still. */
     wobble: 1,
   },

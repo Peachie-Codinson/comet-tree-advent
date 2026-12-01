@@ -17,6 +17,8 @@ export default function DevPanel() {
     base: { value: tunable.ornament.base, min: 0.2, max: 1, step: 0.01 },
     top: { value: tunable.ornament.top, min: 0.2, max: 1, step: 0.01 },
     focusScale: { value: tunable.ornament.focusScale, min: 1, max: 3, step: 0.05 },
+    phoneRest: { value: tunable.ornament.phoneRest, min: 1, max: 2.5, step: 0.05 },
+    phoneFocus: { value: tunable.ornament.phoneFocus, min: 1, max: 2.5, step: 0.05 },
     wobble: { value: tunable.ornament.wobble, min: 0, max: 3, step: 0.05 },
   });
   const garland = useControls('garland', {

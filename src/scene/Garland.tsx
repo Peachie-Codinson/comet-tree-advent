@@ -3,7 +3,7 @@ import { MeshLineGeometry, MeshLineMaterial } from 'meshline';
 import { useEffect, useMemo, useRef } from 'react';
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Group, ShaderMaterial, Vector2, Vector3 } from 'three';
 import { DAYS, palette } from '../config';
-import { angleAt, heightAt, ornamentDiameter, pointAt, sampleCurve, stepHeight, tOf } from '../geometry/helix';
+import { angleAt, heightAt, ornamentBoost, ornamentDiameter, pointAt, sampleCurve, sOf, stepHeight, tOf } from '../geometry/helix';
 import { tuning, useTuning } from '../tuning';
 import { billboardVertex, facingGLSL, litGLSL } from './glsl';
 import { rt } from './runtime';
@@ -233,10 +233,11 @@ function Spark() {
     const c = Math.min(1, Math.max(0, (Math.cos(a) + 0.5) / 0.85));
     uniforms.uGlow.value = on * flicker * (0.25 + 0.75 * c * c * (3 - 2 * c));
     // Landed on an ornament, it sits as a glint on the rim instead of inside the glass.
-    const day = Math.round(t * (DAYS - 1)) + 1;
+    const day = Math.round(sOf(t));
     const landed = Math.max(0, 1 - Math.abs(rt.lit - heightAt(helix, tOf(day))) * 12) * (day < DAYS ? 1 : 0);
-    const focus = 1 + (size.focusScale - 1) * Math.max(0, 1 - Math.abs(rt.s - day));
-    const r = (ornamentDiameter(helix, size, day) / 2) * focus * landed;
+    const boost = ornamentBoost(size, rt.aspect);
+    const focus = 1 + (boost.focus(size.focusScale) - 1) * Math.max(0, 1 - Math.abs(rt.s - day));
+    const r = (ornamentDiameter(helix, size, day) / 2) * boost.rest * focus * landed;
     uniforms.uOffset.value.set(r * 0.68, r * 0.68, r);
   });
 
