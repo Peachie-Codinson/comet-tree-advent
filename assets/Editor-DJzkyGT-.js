@@ -1,4 +1,4 @@
-import{C as e,E as t,b as n,ft as r,g as i,ht as a,it as o,k as s,pt as c}from"./index-CABj161n.js";import{n as l,t as u}from"./Reader-DWt8ZLm4.js";var d=`---
+import{C as e,E as t,b as n,ft as r,g as i,ht as a,it as o,k as s,pt as c}from"./index-CiSR4zHj.js";import{n as l,t as u}from"./Reader-j0eLqCHu.js";var d=`---
 # TEMPLATE: every kind of content a day's message can hold.
 # Copy what you need into content/days/NN.md (01 to 25). See it rendered at ?proof (the first entry).
 # Lines starting with # are notes, and so is everything between <!-- and --> below. Neither shows on the card.
@@ -135,19 +135,35 @@ https://vimeo.com/76979871
 Inside a sentence a link stays a link: [watch it on YouTube instead](https://www.youtube.com/watch?v=M7lc1UVf-VE).
 
 <!-- The video from the header's "youtube" field always comes last, below everything. -->
-`,f=`---\r
-title: "Day 1"\r
-art: art/01.webp\r
-artAlt: "Rider-Waite-Smith tarot, The Fool: a young traveller with a bundle on his staff and a white rose steps toward a cliff edge under a bright sun, a small white dog at his heels"\r
----\r
-\r
-This is a placeholder for day 1. Replace it with your own message, with *italics* and **bold** as needed.\r
-\r
-## A subheading\r
-\r
-More text goes here. Lists, quotes and links all work.\r
-\r
-> A quote, if you want one.\r
+`,f=`---
+title: "The first"
+art: art/01.webp
+artAlt: "Rider-Waite-Smith tarot, The Fool: a young traveller with a bundle on his staff and a white rose steps toward a cliff edge under a bright sun, a small white dog at his heels"
+---
+Dear Jem,
+
+It's me. It's been a while since we last spoke. I've been in some sort of psychosis, the same one that happened throughout last year. And this project hopefully will bring about a sense of catharsis. I've thought to myself immensely, discovering I have very prominent internal dialogues that can heavily affect my mental health! Those voices told me to send a message in this format, an advent calendar. This idea has been brewing for a week and so did the sense of dread. I wanted it to be live on the first of December in your time zone but exhaustion took me out last night. If you are reading this soon after I sent you the link then I had just finished writing this message, with some help from a [screwdriver](https://en.wikipedia.org/wiki/Screwdriver_(cocktail)). This'll be an exhausting week for me with many deadlines as my current semester ends, which is another reason I needed this outlet.
+
+I've come to fully embrace this identity that you bestowed upon me months ago, the Neurotic Napoleon; another reason this is formatted as a series of letters. The past months of thinking hasn't done me any good, it's sometimes physically crippling. So for this month, I hope to have the drive to complete this project. Hopefully it allows me to sort out my feelings better. I had this inspiration from a TikTok recently, I hope to harness some therapeutic effect from spilling my guts out. I've told Taki that it's almost the opposite of voyeurism, the need to be seen. He doesn't know about the rest of the project yet.
+
+https://www.tiktok.com/@joshczuba/video/7681360630493777182
+
+Recently, during the Thanksgiving break, I've remembered something that we did often before all this happened. We'd write a small essay detailing what we loved about each other in special occasions, namely the birthdays and new years. We'd emphasize these words were platonic but I wonder what I truly felt in those moments. On New Year's eve of 2025, I've considered writing a harsh letter flushing all the pent up emotions I had that year, halted by your message as I was a couple of paragraphs deep. In that moment, you were my north star: a constant, a check point, a pivot, a dialysis. 
+
+Maybe you've found a new love at this point, which would make this sequence of letters very weird to subscribe to. In retrospect, I haven't been the best person throughout the different dynamic we had this past year. I'm a huge hypocrite for that.
+
+The site is not the greatest right now, a bit shoddy in my opinion. I'll try to add more things as we go. Some more element in the space perhaps. Maybe some messages need appending as I constantly forget stuff these days (maybe writing them down in some form helps). Maybe the messages rearranged to fit the tarot cards. But for the first day, this is satisfactory. The fool is me.
+
+Along with the message, I'm including a rendition of a song in each. For this first one, it's 桃色片想い (momoiro kataomoi), or "pink unrequited love". Note that the kanji for *pink* is literally "peach color." Additionally it's performed by 櫻井もも (Sakurai Momo) or "Cherry Blossom Peach." Funnily, the performer doesn't like peaches. She's in a sister group of **=LOVE** called **≠ME**. It's a part of a music project where they revamp older songs with current pop stars and a set inspired by a bakery, and I'm somewhat of a patisserie myself. These songs will be ones that I recently listen to and found a connection to you or me or us. 
+
+https://www.youtube.com/watch?v=-jfpSBwwUdQ
+
+My drink has finished. I shall conclude this message here. I hope you'll entertain my letters in the upcoming days. I'll explore deeper into some topics in those scribes. Forgive me if I'm ever accusatory in these talks, I've learnt that we interpret some actions in very distinct ways. I will not expect a reply this time, but you are more than welcome to reciprocate.
+
+I've sobered up a bit, my demons tell me that the expectation of being perceived is quite selfish and led to this detriment. Still, I hope you'll tolerate it.
+
+Thanks for reading,\\
+*pp*
 `,p=`---\r
 title: "Day 2"\r
 art: art/02.webp\r
