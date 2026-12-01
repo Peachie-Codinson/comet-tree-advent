@@ -13,7 +13,7 @@ export const config = {
    * GoatCounter site code for visit and card counts: 'xyz' for https://xyz.goatcounter.com.
    * undefined = no counting.
    */
-  goatcounter: undefined as string | undefined,
+  goatcounter: 'cometadvent' as string | undefined,
 };
 
 export const tunable = {
