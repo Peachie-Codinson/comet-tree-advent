@@ -1,4 +1,10 @@
 /** Front-matter rules. They run at build time (build/content-plugin.ts), so a typo fails the build. */
+/** Ornament shapes and bauble patterns a day can pick in its header. Day 25 is always the star. */
+export const ORNAMENTS = ['bauble', 'star', 'snowman', 'bell', 'angel', 'tree', 'gift', 'cane'] as const;
+export const PATTERNS = ['plain', 'stripes', 'dots', 'swirl', 'band', 'segments'] as const;
+export type OrnamentShape = (typeof ORNAMENTS)[number];
+export type OrnamentPattern = (typeof PATTERNS)[number];
+
 export interface DayMeta {
   title: string;
   art: string;
@@ -6,6 +12,8 @@ export interface DayMeta {
   youtube?: string;
   youtubeStart?: number;
   accent?: string;
+  ornament?: OrnamentShape;
+  pattern?: OrnamentPattern;
 }
 
 export interface DayFile extends DayMeta {
@@ -64,5 +72,14 @@ export function parseDay(file: string, attributes: unknown, body: string): DayFi
     if (!/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(accent)) fail('"accent" must be a quoted hex color such as "#E8B04B"');
     day.accent = accent;
   }
+  const oneOf = <T extends string>(key: 'ornament' | 'pattern', list: readonly T[]): T | undefined => {
+    if (!has(key)) return undefined;
+    const v = String(a[key]).trim().toLowerCase();
+    return (list as readonly string[]).includes(v) ? (v as T) : fail(`"${key}" must be one of: ${list.join(', ')}`);
+  };
+  const ornament = oneOf('ornament', ORNAMENTS);
+  const pattern = oneOf('pattern', PATTERNS);
+  if (ornament) day.ornament = ornament;
+  if (pattern) day.pattern = pattern;
   return day;
 }

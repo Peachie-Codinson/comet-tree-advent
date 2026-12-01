@@ -1,6 +1,7 @@
 import { lazy, Suspense, useId, useState } from 'react';
 import { DAYS } from '../config';
 import { isCardUp, useStore } from '../store';
+import { useTuning } from '../tuning';
 
 const Editor = lazy(() => import('./Editor'));
 
@@ -23,6 +24,7 @@ export default function TestPanel() {
   const hidden = useStore((s) => isCardUp(s.phase));
   const id = useId();
   const [editing, setEditing] = useState(false);
+  const swinging = useTuning((t) => t.ornament.wobble > 0);
   return (
     <>
       <aside
@@ -54,6 +56,17 @@ export default function TestPanel() {
             Clear opened ({opened})
           </button>
         </div>
+        <label className="test-panel-check">
+          <input
+            type="checkbox"
+            checked={swinging}
+            onChange={(e) => {
+              const on = e.currentTarget.checked;
+              useTuning.setState((t) => ({ ornament: { ...t.ornament, wobble: on ? 1 : 0 } }));
+            }}
+          />
+          Ornaments swing
+        </label>
         <button type="button" className="test-panel-wide" onClick={() => setEditing(true)}>
           Message editor
         </button>

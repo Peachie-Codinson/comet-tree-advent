@@ -9,6 +9,8 @@ artAlt: "The Fool, from the Rider-Waite-Smith tarot"     # required: describes t
 accent: "#E8B04B"                                        # optional: color of the ornament and the bars by subheadings
 youtube: "https://www.youtube.com/watch?v=M7lc1UVf-VE"  # optional: one video at the very end of the message
 youtubeStart: 42                                         # optional: where that video starts, in seconds
+ornament: bauble     # optional: bauble, star, snowman, bell, angel, tree, gift or cane (days 1-24; 25 is the star)
+pattern: dots        # optional, baubles only: plain, stripes, dots, swirl, band or segments
 ---
 
 <!-- ================================ TEXT ================================ -->

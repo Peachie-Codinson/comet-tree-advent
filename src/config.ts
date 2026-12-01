@@ -28,10 +28,15 @@ export const tunable = {
     top: 0.51,
     /** Growth of the centered ornament. */
     focusScale: 2.85,
+    /** How much the hanging ornaments swing when the tree turns, and in the breeze. 0 = still. */
+    wobble: 1,
   },
   garland: {
-    tailWidth: 0.07,
-    headWidth: 0.13,
+    /** Line width at the bottom of the tail and at the star: it swells toward the head, like a comet. */
+    tailWidth: 0.045,
+    headWidth: 0.19,
+    /** How the width grows along the line: 1 = evenly, higher = thin for longer, then swelling near the star. */
+    swell: 1.9,
     sparkles: 700,
     sparkleSpread: 0.28,
   },

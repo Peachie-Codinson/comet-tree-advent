@@ -707,6 +707,15 @@ button {
   width: 100%;
   accent-color: #ffc96b;
 }
+.test-panel .test-panel-check {
+  justify-content: flex-start;
+  gap: 8px;
+  cursor: pointer;
+}
+.test-panel-check input {
+  width: auto;
+  margin: 0;
+}
 .test-panel-row {
   display: flex;
   align-items: center;

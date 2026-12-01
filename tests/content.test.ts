@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { parseDay, youtubeId } from '../src/schema';
+import { ornamentFor, PATTERN_ID } from '../src/scene/ornamentShapes';
 
 const ok = { title: 'T', art: 'art/01.webp', artAlt: 'A' };
 
@@ -34,4 +35,20 @@ describe('youtubeId', () => {
   it.each(['VIDEO_ID', 'https://youtube.com/@someone', 'nope nope'])('rejects %s', (v) =>
     expect(youtubeId(v)).toBeUndefined(),
   );
+});
+
+describe('ornaments', () => {
+  const ok = { title: 'T', art: 'art/01.webp', artAlt: 'A' };
+  it('takes an ornament shape and a pattern from the header', () => {
+    expect(parseDay('f', { ...ok, ornament: 'Snowman', pattern: 'dots' }, '')).toMatchObject({ ornament: 'snowman', pattern: 'dots' });
+    expect(() => parseDay('f', { ...ok, ornament: 'reindeer' }, '')).toThrow('"ornament" must be one of');
+    expect(() => parseDay('f', { ...ok, pattern: 'plaid' }, '')).toThrow('"pattern" must be one of');
+  });
+  it('gives every day a shape, and a pattern alone makes a bauble', () => {
+    expect(ornamentFor(1, {})).toEqual({ shape: 'bauble', pattern: PATTERN_ID.stripes });
+    expect(ornamentFor(3, {})).toEqual({ shape: 'snowman', pattern: PATTERN_ID.plain });
+    expect(ornamentFor(3, { pattern: 'swirl' })).toEqual({ shape: 'bauble', pattern: PATTERN_ID.swirl });
+    expect(ornamentFor(1, { ornament: 'cane' })).toEqual({ shape: 'cane', pattern: PATTERN_ID.candy });
+    for (let day = 1; day <= 24; day++) expect(ornamentFor(day, {}).shape).toBeTruthy();
+  });
 });

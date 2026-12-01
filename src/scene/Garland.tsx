@@ -29,9 +29,9 @@ function Line() {
   const geometry = useMemo(() => {
     const g = new MeshLineGeometry();
     const tail = garland.tailWidth / garland.headWidth;
-    g.setPoints(sampleCurve(helix, SAMPLES).flat() as unknown as Float32Array, (p) => tail + (1 - tail) * p ** 1.4);
+    g.setPoints(sampleCurve(helix, SAMPLES).flat() as unknown as Float32Array, (p) => tail + (1 - tail) * p ** garland.swell);
     return g;
-  }, [helix, garland.tailWidth, garland.headWidth]);
+  }, [helix, garland.tailWidth, garland.headWidth, garland.swell]);
   useEffect(() => () => geometry.dispose(), [geometry]);
 
   const uniforms = useMemo(

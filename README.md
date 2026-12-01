@@ -25,6 +25,9 @@ Text with *italics* and **bold**.
 
 `title`, `art` (a path under `content/`) and `artAlt` (for screen readers) are required. `youtube` takes a link or a
 bare video ID, `youtubeStart` is in seconds, and `accent` colors the ornament and the bars beside subheadings.
+`ornament` picks the day's shape on the tree (`bauble`, `star`, `snowman`, `bell`, `angel`, `tree`, `gift`, `cane`)
+and `pattern` a bauble's design (`plain`, `stripes`, `dots`, `swirl`, `band`, `segments`); without them each day
+gets one from a mix (`src/scene/ornamentShapes.ts`).
 
 ### Pictures, video, sound and posts
 
@@ -74,7 +77,10 @@ Tune the helix, camera, parallax, sky and bloom with the panel in dev builds, th
 The site is live at https://peachie-codinson.github.io/comet-tree-advent/, served from the `gh-pages` branch.
 
 `npm run deploy` tests, builds and force-pushes `dist/` to `gh-pages`. The base path comes from the repository name.
-Edits on github.com do not redeploy by themselves yet: pull them and run `npm run deploy`.
+Edits on github.com do not redeploy by themselves. Leave `npm run pages:watch` running on this computer and it
+publishes GitHub's `main` within a minute of each change (`npm run pages:sync` checks once). It builds in its own
+checkout in the temp folder, so what goes live is exactly what is on GitHub, never unpushed local work. A day that
+fails the content check is reported and skipped until the next change.
 
 To redeploy automatically on every push instead, give the gh login the `workflow` scope
 (`gh auth refresh -h github.com -s workflow`), restore `deploy.yml` (kept in `ci/deploy.yml`) to

@@ -17,10 +17,12 @@ export default function DevPanel() {
     base: { value: tunable.ornament.base, min: 0.2, max: 1, step: 0.01 },
     top: { value: tunable.ornament.top, min: 0.2, max: 1, step: 0.01 },
     focusScale: { value: tunable.ornament.focusScale, min: 1, max: 3, step: 0.05 },
+    wobble: { value: tunable.ornament.wobble, min: 0, max: 3, step: 0.05 },
   });
   const garland = useControls('garland', {
     tailWidth: { value: tunable.garland.tailWidth, min: 0.005, max: 0.2, step: 0.005 },
     headWidth: { value: tunable.garland.headWidth, min: 0.02, max: 0.4, step: 0.005 },
+    swell: { value: tunable.garland.swell, min: 0.5, max: 4, step: 0.05 },
     sparkles: { value: tunable.garland.sparkles, min: 0, max: 4000, step: 100 },
     sparkleSpread: { value: tunable.garland.sparkleSpread, min: 0, max: 0.8, step: 0.01 },
   });
