@@ -13,7 +13,6 @@ import { EmbedsLive } from './Media';
 import { Front, Message } from './Reader';
 
 const SWIPE_CLOSE_PX = 120;
-const PHONE_MAX = 600;
 const PERSPECTIVE = 'perspective(1600px)';
 /** The card lifts a little as it turns over. */
 const LIFT = 1.04;
@@ -25,8 +24,8 @@ export function cardSize(day: number, vw: number, vh: number) {
   return { w: h / CARD_ASPECT, h };
 }
 
-const readingSize = (day: number, vw: number, vh: number) =>
-  vw < PHONE_MAX ? { w: vw * 0.94, h: vh * 0.88 } : cardSize(day, vw, vh);
+/** The message is read on a card of the same size, scrolling inside it. */
+const readingSize = cardSize;
 
 function useViewport() {
   const [size, setSize] = useState({ vw: innerWidth, vh: innerHeight });

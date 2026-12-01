@@ -1,6 +1,8 @@
-import { useId } from 'react';
+import { lazy, Suspense, useId, useState } from 'react';
 import { DAYS } from '../config';
 import { isCardUp, useStore } from '../store';
+
+const Editor = lazy(() => import('./Editor'));
 
 /** Writes ?day=N into the address (dropping ?preview, which would override it), so reloads and the date check keep it. */
 function setDays(n: number) {
@@ -20,36 +22,47 @@ export default function TestPanel() {
   const opened = useStore((s) => s.opened.length);
   const hidden = useStore((s) => isCardUp(s.phase));
   const id = useId();
+  const [editing, setEditing] = useState(false);
   return (
-    <aside
-      className="test-panel"
-      data-hidden={hidden || undefined}
-      data-dev={import.meta.env.DEV || undefined}
-      aria-label="Test view"
-    >
-      <label htmlFor={id}>
-        Days unlocked <output>{unlocked}</output>
-      </label>
-      <input
-        id={id}
-        type="range"
-        min={0}
-        max={DAYS}
-        step={1}
-        value={unlocked}
-        onChange={(e) => setDays(Number(e.currentTarget.value))}
-      />
-      <div className="test-panel-row">
-        <button type="button" onClick={() => setDays(Math.max(0, unlocked - 1))} aria-label="One day fewer">
-          −
+    <>
+      <aside
+        className="test-panel"
+        data-hidden={hidden || undefined}
+        data-dev={import.meta.env.DEV || undefined}
+        aria-label="Test view"
+      >
+        <label htmlFor={id}>
+          Days unlocked <output>{unlocked}</output>
+        </label>
+        <input
+          id={id}
+          type="range"
+          min={0}
+          max={DAYS}
+          step={1}
+          value={unlocked}
+          onChange={(e) => setDays(Number(e.currentTarget.value))}
+        />
+        <div className="test-panel-row">
+          <button type="button" onClick={() => setDays(Math.max(0, unlocked - 1))} aria-label="One day fewer">
+            −
+          </button>
+          <button type="button" onClick={() => setDays(Math.min(DAYS, unlocked + 1))} aria-label="One day more">
+            +
+          </button>
+          <button type="button" disabled={!opened} onClick={() => useStore.setState({ opened: [] })}>
+            Clear opened ({opened})
+          </button>
+        </div>
+        <button type="button" className="test-panel-wide" onClick={() => setEditing(true)}>
+          Message editor
         </button>
-        <button type="button" onClick={() => setDays(Math.min(DAYS, unlocked + 1))} aria-label="One day more">
-          +
-        </button>
-        <button type="button" disabled={!opened} onClick={() => useStore.setState({ opened: [] })}>
-          Clear opened ({opened})
-        </button>
-      </div>
-    </aside>
+      </aside>
+      {editing && (
+        <Suspense fallback={null}>
+          <Editor onClose={() => setEditing(false)} />
+        </Suspense>
+      )}
+    </>
   );
 }

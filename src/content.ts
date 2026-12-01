@@ -19,6 +19,12 @@ export function mediaUrl(src: string) {
   return local ? (media[`../content/${local}`] ?? src) : src;
 }
 
+/** Whether content/<path> is in content/media/, for the editor's checks. */
+export const hasMedia = (path: string) => `../content/${path}` in media;
+
+/** content/art/... to its address, or undefined if there is no such picture. */
+export const artUrl = (path: string): string | undefined => art[`../content/${path}`];
+
 export interface Day extends DayFile {
   day: number;
   artUrl: string;

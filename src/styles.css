@@ -656,8 +656,10 @@ button {
 }
 
 .proof .back {
-  min-height: 100%;
-  overflow: visible;
+  /* The same card as the front; the message scrolls inside it, as it does on the tree. */
+  aspect-ratio: 300 / 527;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -722,10 +724,124 @@ button {
   font: inherit;
   cursor: pointer;
 }
-.test-panel button:last-child {
+.test-panel-row button:last-child {
   margin-left: auto;
 }
 .test-panel button:disabled {
   opacity: 0.4;
   cursor: default;
+}
+
+/* ?test: the message editor. Markdown on the left, the card as it will look on the right. */
+.editor {
+  position: fixed;
+  inset: 0;
+  z-index: 2000; /* above the dev tuning bar */
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  background: #0b0f24;
+  color: var(--spark);
+  font: 0.875rem/1.4 var(--display);
+}
+.editor-write {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  min-height: 0;
+  border-right: 1px solid rgb(255 243 214 / 0.14);
+}
+.editor-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-bottom: 1px solid rgb(255 243 214 / 0.14);
+}
+.editor-bar select,
+.editor-bar button,
+.editor-sides button {
+  padding: 4px 10px;
+  border: 1px solid rgb(255 243 214 / 0.25);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.editor-bar select option {
+  background: #0b0f24;
+}
+.editor-bar button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.editor-close {
+  margin-left: auto;
+}
+.editor-text {
+  width: 100%;
+  min-height: 0;
+  padding: 14px 16px;
+  border: 0;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: #f3ead6;
+  font: 0.8125rem/1.55 ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  tab-size: 2;
+}
+.editor-note {
+  margin: 0;
+  padding: 8px 12px;
+  border-top: 1px solid rgb(255 243 214 / 0.14);
+  color: #98a2c9;
+}
+.editor-problems {
+  color: #ff9d8a;
+}
+.editor-preview {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: 10px;
+  min-height: 0;
+  padding: 12px;
+}
+.editor-sides {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+.editor-sides button[aria-pressed='true'] {
+  background: rgb(255 243 214 / 0.16);
+}
+.editor-stage {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  container-type: size;
+}
+.editor-card.face {
+  /* The card's own shape and size, as large as fits. The message scrolls inside it. */
+  position: relative;
+  inset: auto;
+  width: auto;
+  height: min(100cqh, 100cqw * 527 / 300);
+  aspect-ratio: 300 / 527;
+  border-radius: 18px;
+  cursor: default;
+}
+.editor-card.back {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  outline: none;
+}
+@media (max-width: 799px) {
+  .editor {
+    grid-template-columns: 1fr;
+    grid-template-rows: 45% 55%;
+  }
+  .editor-write {
+    border-right: 0;
+    border-bottom: 1px solid rgb(255 243 214 / 0.14);
+  }
 }

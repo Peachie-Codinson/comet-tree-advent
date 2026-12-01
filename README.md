@@ -53,7 +53,7 @@ are vector cards drawn by `npm run deck` (`scripts/make-deck.mjs`), which skips 
 | `?preview` | Unlocks all 25 days |
 | `?proof` | The template, then every card, front and back, on one page |
 | `?day=N` | Pretends it is December N |
-| `?test` | A panel to pick how many days are unlocked (0-25), and to clear the opened marks |
+| `?test` | A panel to pick how many days are unlocked (0-25), clear the opened marks, and open the **message editor**: type a day's Markdown and see its card live, with the build's checks |
 | `?flat` | The version for browsers without WebGL |
 | `#/day/5` | Opens day 5 directly, if it is unlocked |
 

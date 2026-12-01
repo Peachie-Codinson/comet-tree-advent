@@ -54,8 +54,9 @@ export function contentPlugin(): Plugin {
       if (problems.length) this.error(`Content check failed:\n  ${problems.join('\n  ')}`);
     },
     load(id) {
-      const file = id.split('?')[0];
-      if (!DAY.test(file)) return;
+      const [file, query] = id.split('?');
+      // ?raw is the editor in ?test asking for the file as written.
+      if (!DAY.test(file) || query?.includes('raw')) return;
       return { code: `export default ${JSON.stringify(load(file))}`, map: null, moduleType: 'js' };
     },
   };
