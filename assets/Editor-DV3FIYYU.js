@@ -1,4 +1,4 @@
-import{C as e,E as t,b as n,ft as r,g as i,ht as a,it as o,k as s,pt as c}from"./index-DugXPCCx.js";import{n as l,t as u}from"./Reader-CL-NvkG1.js";var d=`---
+import{C as e,E as t,b as n,ft as r,g as i,ht as a,it as o,k as s,pt as c}from"./index-CABj161n.js";import{n as l,t as u}from"./Reader-DWt8ZLm4.js";var d=`---
 # TEMPLATE: every kind of content a day's message can hold.
 # Copy what you need into content/days/NN.md (01 to 25). See it rendered at ?proof (the first entry).
 # Lines starting with # are notes, and so is everything between <!-- and --> below. Neither shows on the card.

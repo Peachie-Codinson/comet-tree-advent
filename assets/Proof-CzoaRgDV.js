@@ -1,4 +1,4 @@
-import{$ as e,A as t,B as n,F as r,G as i,H as a,I as o,J as s,K as c,L as l,M as u,N as d,P as f,Q as p,R as m,U as h,V as g,W as _,X as v,Y as y,Z as b,et as x,g as S,it as C,j as w,q as T,x as E,z as D}from"./index-DugXPCCx.js";import{n as O,t as k}from"./Reader-CL-NvkG1.js";var A={title:`Everything a message can hold`,art:`art/01.webp`,artAlt:`The Fool, from the Rider-Waite-Smith tarot`,body:`<!-- ================================ TEXT ================================ -->
+import{$ as e,A as t,B as n,F as r,G as i,H as a,I as o,J as s,K as c,L as l,M as u,N as d,P as f,Q as p,R as m,U as h,V as g,W as _,X as v,Y as y,Z as b,et as x,g as S,it as C,j as w,q as T,x as E,z as D}from"./index-CABj161n.js";import{n as O,t as k}from"./Reader-DWt8ZLm4.js";var A={title:`Everything a message can hold`,art:`art/01.webp`,artAlt:`The Fool, from the Rider-Waite-Smith tarot`,body:`<!-- ================================ TEXT ================================ -->
 
 Plain text is a paragraph. Leave a blank line between paragraphs.
 
