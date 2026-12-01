@@ -292,6 +292,57 @@ button {
   font-weight: 600;
 }
 
+/* A hint just below the card, once it has landed. */
+.flip-hint {
+  position: absolute;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  padding: 0.45em 0.95em;
+  border-radius: 999px;
+  background: rgb(7 11 31 / 0.72);
+  box-shadow: 0 0 0 1px rgb(255 201 107 / 0.45);
+  color: var(--spark);
+  font-family: var(--display);
+  font-size: 0.875rem;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 6px);
+  transition:
+    opacity 0.35s ease,
+    transform 0.35s ease;
+}
+
+.flip-hint[data-on] {
+  opacity: 1;
+  transform: translate(-50%, 0);
+  transition-delay: 0.5s;
+}
+
+.flip-hint svg {
+  color: var(--gold);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .flip-hint[data-on] svg {
+    animation: flip-hint-turn 2.6s ease-in-out 1s infinite;
+  }
+}
+
+@keyframes flip-hint-turn {
+  0%,
+  60% {
+    transform: rotate(0);
+  }
+  85%,
+  100% {
+    transform: rotate(180deg);
+  }
+}
+
 .back,
 .panel {
   background: var(--paper);

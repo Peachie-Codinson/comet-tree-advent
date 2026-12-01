@@ -13,6 +13,8 @@ import { EmbedsLive } from './Media';
 import { Front, Message } from './Reader';
 
 const SWIPE_CLOSE_PX = 120;
+/** Phones and tablets say tap, everything else click. */
+const TOUCH = typeof matchMedia !== 'undefined' && matchMedia('(hover: none)').matches;
 const PERSPECTIVE = 'perspective(1600px)';
 /** The card lifts a little as it turns over. */
 const LIFT = 1.04;
@@ -266,6 +268,24 @@ export function Card({ day }: { day: number }) {
                   <img className="art" src={cardBack} alt="" draggable={false} />
                 </div>
               </motion.div>
+              <span
+                className="flip-hint"
+                data-on={phase === 'front' || undefined}
+                aria-hidden="true"
+                style={{ top: `calc(50% + ${size.h / 2 + 14}px)` }}
+              >
+                <svg viewBox="0 0 24 24" width="15" height="15">
+                  <path
+                    d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3M18 3v4h-4M6 21v-4h4"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                {TOUCH ? 'Tap' : 'Click'} to turn over
+              </span>
             </div>
           )}
 

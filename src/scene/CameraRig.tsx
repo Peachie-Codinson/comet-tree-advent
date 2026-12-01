@@ -8,9 +8,11 @@ import { picker } from '../picker';
 import { prefersReducedMotion } from '../reducedMotion';
 import { isCardUp, useStore, type FlyRect } from '../store';
 import { tuning } from '../tuning';
+import { modelForDay } from './ornamentShapes';
 import { rt } from './runtime';
 
 const v = new Vector3();
+const w = new Vector3();
 const easeOut = (x: number) => 1 - (1 - x) ** 3;
 const FADE_MS = 130;
 
@@ -136,29 +138,54 @@ export function CameraRig() {
   return null;
 }
 
-const FINGER_PX = 24;
+/** The least reach of a hit, in CSS pixels, so even slim ornaments are easy to tap. */
+const FINGER_PX = 40;
+/** Extra reach around an ornament's drawn outline. */
+const MARGIN_PX = 16;
 
-/** The ornament under a point. Front ones win over far ones, then the nearest to the point. */
+/**
+ * The ornament under a point. Each one hangs below the garland, so its hit area is a capsule from
+ * the loop down to its bottom. Front ones win over far ones, then the nearest to the point.
+ */
 function pick(x: number, y: number, camera: PerspectiveCamera, size: { width: number; height: number }) {
   const { helix, ornament } = tuning();
   const px = size.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
+  const c = Math.cos(rt.phi);
+  const s = Math.sin(rt.phi);
+  const toScreen = (p: Vector3) => {
+    p.project(camera);
+    return [(p.x * 0.5 + 0.5) * size.width, (-p.y * 0.5 + 0.5) * size.height] as const;
+  };
   let best: number | null = null;
   let bestScore = Infinity;
   for (let day = 1; day <= DAYS; day++) {
     const [px0, py0, pz0] = pointAt(helix, tOf(day));
-    const c = Math.cos(rt.phi);
-    const s = Math.sin(rt.phi);
     v.set(px0 * c + pz0 * s, py0, pz0 * c - px0 * s);
     const far = v.z < -0.2;
     const depth = camera.position.z - v.z;
     if (depth <= 0) continue;
     const focus = 1 + (ornament.focusScale - 1) * Math.max(0, 1 - Math.abs(rt.s - day));
-    const diameter = day === DAYS ? 0.5 : ornamentDiameter(helix, ornament, day) * focus;
-    const reach = Math.max(FINGER_PX, ((diameter / 2) * px) / depth + 6);
-    v.project(camera);
-    const d = Math.hypot((v.x * 0.5 + 0.5) * size.width - x, (-v.y * 0.5 + 0.5) * size.height - y);
-    if (d > reach) continue;
-    const score = d + (far ? FINGER_PX * 2 : 0);
+    let d: number;
+    if (day === DAYS) {
+      // The star sits on its point.
+      d = 0.5;
+      w.copy(v);
+    } else {
+      const model = modelForDay(day);
+      d = ornamentDiameter(helix, ornament, day) * model.scale * focus;
+      w.copy(v).setY(v.y - (model.top + 0.5) * d);
+    }
+    const reach = Math.max(FINGER_PX, ((d / 2) * px) / depth + MARGIN_PX);
+    const [ax, ay] = toScreen(v);
+    const [bx, by] = toScreen(w);
+    // Distance from the point to the segment from the loop to the bottom.
+    const ex = bx - ax;
+    const ey = by - ay;
+    const len = ex * ex + ey * ey;
+    const k = len > 0 ? Math.max(0, Math.min(1, ((x - ax) * ex + (y - ay) * ey) / len)) : 0;
+    const dist = Math.hypot(ax + ex * k - x, ay + ey * k - y);
+    if (dist > reach) continue;
+    const score = dist + (far ? FINGER_PX * 2 : 0);
     if (score < bestScore) {
       best = day;
       bestScore = score;
@@ -171,13 +198,16 @@ function pick(x: number, y: number, camera: PerspectiveCamera, size: { width: nu
 function project(day: number, camera: PerspectiveCamera, size: { width: number; height: number }): FlyRect {
   const { helix, ornament } = tuning();
   const t = tOf(day);
-  v.set(0, heightAt(helix, t), Math.max(0, radiusAt(helix, t)));
+  // The ornament hangs from its loop on the garland; the card leaves from its middle.
+  const model = day < DAYS ? modelForDay(day) : null;
+  const d = ornamentDiameter(helix, ornament, day) * ornament.focusScale * (model?.scale ?? 1);
+  v.set(0, heightAt(helix, t) - (model ? model.top * d : 0), Math.max(0, radiusAt(helix, t)));
   const depth = camera.position.z - v.z;
   const px = size.height / (2 * depth * Math.tan((camera.fov * Math.PI) / 360));
   v.project(camera);
   return {
     x: (v.x * 0.5 + 0.5) * size.width,
     y: (-v.y * 0.5 + 0.5) * size.height,
-    size: ornamentDiameter(helix, ornament, day) * ornament.focusScale * px,
+    size: d * px,
   };
 }

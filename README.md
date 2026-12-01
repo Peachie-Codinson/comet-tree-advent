@@ -28,6 +28,8 @@ bare video ID, `youtubeStart` is in seconds, and `accent` colors the ornament an
 `ornament` picks the day's shape on the tree (`bauble`, `star`, `snowman`, `bell`, `angel`, `tree`, `gift`, `cane`)
 and `pattern` a bauble's design (`plain`, `stripes`, `dots`, `swirl`, `band`, `segments`); without them each day
 gets one from a mix (`src/scene/ornamentShapes.ts`).
+Once a day has been read its ornament shows a mark that suits it: a sparkle on a bauble, a star inside the star,
+a star on the snowman's hat, a ringing bell's rim, the angel's halo, the tree's lights, the gift's ribbon, a bow on the cane.
 
 ### Pictures, video, sound and posts
 

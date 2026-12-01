@@ -24,10 +24,10 @@ export const tunable = {
   },
   ornament: {
     /** Diameter in units of Δy, at the base and near the top. */
-    base: 0.72,
-    top: 0.51,
+    base: 0.95,
+    top: 0.68,
     /** Growth of the centered ornament. */
-    focusScale: 2.85,
+    focusScale: 2.35,
     /** How much the hanging ornaments swing when the tree turns, and in the breeze. 0 = still. */
     wobble: 1,
   },

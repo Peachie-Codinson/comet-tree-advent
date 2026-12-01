@@ -71,7 +71,7 @@ const FRAGMENT = /* glsl */ `
   }
 
   vec3 surface() {
-    if (vPart > 2.5) return GOLD * 0.8;
+    if (vPart > 2.5) return GOLD * 0.8; // gold, and glint before it is seen
     if (vPart > 1.5) return DARK;
     if (vPart > 0.5) return SNOW * 0.55;
     vec3 p = vPos;
@@ -97,6 +97,9 @@ const FRAGMENT = /* glsl */ `
   }
 
   void main() {
+    float opened = vInfo.z;
+    // Pieces of the seen mark wait hidden until the day is read.
+    if (vPart > 4.5 && opened < 0.5) discard;
     vec3 n = normalize(vN);
     float facingAmt = clamp(dot(n, normalize(vV)), 0.0, 1.0);
     float rim = pow(1.0 - facingAmt, 2.2);
@@ -105,7 +108,6 @@ const FRAGMENT = /* glsl */ `
     vec3 base = surface();
     float spec = pow(clamp(dot(n, normalize(vec3(-0.45, 0.6, 0.66))), 0.0, 1.0), 28.0);
     float shade = 0.5 + 0.5 * n.y * 0.6 + 0.2 * facingAmt;
-    float opened = vInfo.z;
     float glow = mix(1.0, 0.62, opened) * mix(1.0, uPulse, vInfo.w);
     vec3 lit = base * (0.62 * shade + 2.1 * rim) * glow + uWhite * spec * 0.75 * glow;
 
@@ -114,6 +116,10 @@ const FRAGMENT = /* glsl */ `
     float astroid = pow(q.x, 0.6) + pow(q.y, 0.6);
     float mark = (1.0 - smoothstep(0.62, 0.74, astroid)) * opened * vDesign.y * step(vPart, 0.5);
     lit = mix(lit, uWhite * 1.1, mark);
+
+    // Every other shape's mark: its glint trim and seen pieces shine a warm white.
+    float shine = opened * step(3.5, vPart);
+    lit = mix(lit, mix(GOLD, uWhite, 0.55) * (1.05 + 0.5 * facingAmt + 0.6 * rim), shine);
 
     // Locked: only the outline shows, as a hollow ring.
     float ring = smoothstep(0.42, 0.6, 1.0 - facingAmt);
