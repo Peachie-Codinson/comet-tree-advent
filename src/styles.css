@@ -845,3 +845,48 @@ button {
     border-bottom: 1px solid rgb(255 243 214 / 0.14);
   }
 }
+
+/* Scrollbars: a slim gold thread, no track, inset from the card's rounded edge. */
+.panel-scroll,
+.proof .back,
+.editor-card.back {
+  --thumb: rgb(166 120 52 / 0.45);
+  --thumb-hover: rgb(166 120 52 / 0.75);
+}
+.editor-text,
+.is-proof {
+  --thumb: rgb(255 201 107 / 0.28);
+  --thumb-hover: rgb(255 201 107 / 0.55);
+}
+.panel-scroll,
+.proof .back,
+.editor-card.back,
+.editor-text,
+.is-proof {
+  scrollbar-width: thin;
+  scrollbar-color: var(--thumb) transparent;
+}
+.panel-scroll:hover,
+.proof .back:hover,
+.editor-card.back:hover,
+.editor-text:hover {
+  scrollbar-color: var(--thumb-hover) transparent;
+}
+/* Safari, which ignores scrollbar-color. */
+@supports not (scrollbar-color: red transparent) {
+  :is(.panel-scroll, .proof .back, .editor-card.back, .editor-text, .is-proof)::-webkit-scrollbar {
+    width: 10px;
+  }
+  :is(.panel-scroll, .proof .back, .editor-card.back, .editor-text, .is-proof)::-webkit-scrollbar-track {
+    background: transparent;
+    margin-block: 14px;
+  }
+  :is(.panel-scroll, .proof .back, .editor-card.back, .editor-text, .is-proof)::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 999px;
+    background: var(--thumb) padding-box;
+  }
+  :is(.panel-scroll, .proof .back, .editor-card.back, .editor-text, .is-proof)::-webkit-scrollbar-thumb:hover {
+    background-color: var(--thumb-hover);
+  }
+}
