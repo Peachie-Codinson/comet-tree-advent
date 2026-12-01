@@ -26,6 +26,18 @@ Text with *italics* and **bold**.
 `title`, `art` (a path under `content/`) and `artAlt` (for screen readers) are required. `youtube` takes a link or a
 bare video ID, `youtubeStart` is in seconds, and `accent` colors the ornament and the bars beside subheadings.
 
+### Pictures, video, sound and posts
+
+[`content/TEMPLATE.md`](content/TEMPLATE.md) has one of everything a message can hold, with notes on each; copy
+from it. It renders first at `?proof`. In short:
+
+- `![what it shows](../media/photo.jpg "caption")` on its own line: a picture, GIF, video (`.mp4`) or sound
+  (`.mp3`), chosen by the file extension. Files go in `content/media/`; web addresses work too.
+- A full link alone on its own line becomes the post or player: YouTube, TikTok, X/Twitter, Instagram, Spotify
+  or Vimeo. Short links (`vm.tiktok.com`, `t.co`, `spotify.link`) fail the build; open them and copy the full address.
+
+Embeds load only once the card is turned over, so they never slow the flip.
+
 Art is 300:527, the shape of the tarot scans (`CARD_ASPECT` in `src/config.ts`): WebP under 180 KB, or SVG. A missing field, bad link or missing image fails the build
 and names the file, so a typo never ships.
 
@@ -39,7 +51,7 @@ are vector cards drawn by `npm run deck` (`scripts/make-deck.mjs`), which skips 
 | Address | What it does |
 | --- | --- |
 | `?preview` | Unlocks all 25 days |
-| `?proof` | Every card, front and back, on one page |
+| `?proof` | The template, then every card, front and back, on one page |
 | `?day=N` | Pretends it is December N |
 | `?test` | A panel to pick how many days are unlocked (0-25), and to clear the opened marks |
 | `?flat` | The version for browsers without WebGL |

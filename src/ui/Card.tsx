@@ -9,6 +9,7 @@ import { getDay } from '../content';
 import { prefersReducedMotion } from '../reducedMotion';
 import { useStore } from '../store';
 import { OPEN_BUTTON_ID } from './Controls';
+import { EmbedsLive } from './Media';
 import { Front, Message } from './Reader';
 
 const SWIPE_CLOSE_PX = 120;
@@ -365,7 +366,7 @@ function Panel({ ref, day, width, height, opacity, shown, onSwipe }: PanelProps)
       onTouchCancel={abort}
     >
       <div className="panel-scroll" ref={scroller} tabIndex={0} onScroll={measure}>
-        {message}
+        <EmbedsLive value={shown}>{message}</EmbedsLive>
       </div>
     </motion.div>
   );

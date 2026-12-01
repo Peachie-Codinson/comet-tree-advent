@@ -1,4 +1,5 @@
 import { accentFor, DAYS } from './config';
+import { localMedia } from './embeds';
 import type { DayFile } from './schema';
 
 // build/content-plugin.ts splits and validates the front-matter of each file.
@@ -8,6 +9,15 @@ const art = import.meta.glob<string>('../content/art/*.{svg,webp,avif,jpg,jpeg,p
   query: '?url',
   import: 'default',
 });
+
+// Pictures, video and sound for the messages, referenced as ../media/name.ext from a day file.
+const media = import.meta.glob<string>('../content/media/**/*', { eager: true, query: '?url', import: 'default' });
+
+/** A message's media path to the address it is served at. Web addresses pass through. */
+export function mediaUrl(src: string) {
+  const local = localMedia(src);
+  return local ? (media[`../content/${local}`] ?? src) : src;
+}
 
 export interface Day extends DayFile {
   day: number;

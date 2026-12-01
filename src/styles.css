@@ -449,6 +449,124 @@ button {
   border-radius: 8px;
 }
 
+/* Inline pictures sit in the line of text. */
+.message p .media {
+  height: 1.5em;
+  vertical-align: middle;
+  border-radius: 4px;
+}
+
+.message hr {
+  margin: 1.75rem 0;
+  border: 0;
+  border-top: 1px solid rgb(42 34 56 / 0.2);
+}
+
+.message input[type='checkbox'] {
+  margin: 0 0.4em 0 0;
+  accent-color: var(--accent);
+}
+
+.message li:has(> input[type='checkbox']) {
+  list-style: none;
+  margin-left: -1.35em;
+}
+
+/* A picture, video or sound on a line of its own. */
+.figure {
+  margin: 1.25rem 0;
+}
+
+.figure .media {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 70vh;
+  object-fit: contain;
+  border-radius: 10px;
+  background: rgb(42 34 56 / 0.06);
+}
+
+.figure-audio .media {
+  height: 3rem;
+  background: none;
+}
+
+.figure figcaption {
+  margin-top: 0.45rem;
+  color: rgb(42 34 56 / 0.7);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+/* Posts and players from a bare link. */
+.embed {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  margin: 1.25rem 0;
+}
+
+.embed iframe {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: 12px;
+  background: rgb(42 34 56 / 0.06);
+}
+
+.embed-video iframe,
+.embed-video .yt-lite {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+/* An empty box of the same size holds the place while the card is still face up. */
+.embed-video:not(:has(iframe, .yt-lite))::before,
+.embed-tiktok:not(:has(iframe))::before,
+.embed-post:not(:has(iframe))::before,
+.embed-spotify:not(:has(iframe))::before {
+  content: '';
+  display: block;
+  width: 100%;
+  border-radius: 12px;
+  background: rgb(42 34 56 / 0.06);
+}
+.embed-video::before {
+  aspect-ratio: 16 / 9;
+}
+.embed-tiktok::before,
+.embed-tiktok iframe {
+  max-width: 325px;
+  aspect-ratio: 9 / 16;
+}
+.embed-post::before,
+.embed-post iframe {
+  max-width: 550px;
+  height: 420px;
+}
+.embed-instagram::before,
+.embed-instagram iframe {
+  max-width: 480px;
+  height: 640px;
+}
+.embed-spotify::before,
+.embed-spotify iframe {
+  height: 352px;
+}
+.embed-spotify-small::before,
+.embed-spotify-small iframe {
+  height: 152px;
+}
+
+.embed-link {
+  font-size: 0.8125rem;
+  color: rgb(42 34 56 / 0.65);
+}
+
 .message table {
   display: block;
   max-width: 100%;
@@ -464,6 +582,7 @@ button {
 }
 
 .video {
+  /* The header's youtube field: last in the message. */
   margin-top: 1.75rem;
   overflow: hidden;
   border-radius: 12px;
