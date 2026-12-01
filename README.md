@@ -76,17 +76,16 @@ Tune the helix, camera, parallax, sky and bloom with the panel in dev builds, th
 
 ## Deploy
 
-The site is live at https://peachie-codinson.github.io/comet-tree-advent/, served from the `gh-pages` branch.
+The site is live at https://peachie-codinson.github.io/comet-tree-advent/.
 
-`npm run deploy` tests, builds and force-pushes `dist/` to `gh-pages`. The base path comes from the repository name.
-Edits on github.com do not redeploy by themselves. Leave `npm run pages:watch` running on this computer and it
-publishes GitHub's `main` within a minute of each change (`npm run pages:sync` checks once). It builds in its own
-checkout in the temp folder, so what goes live is exactly what is on GitHub, never unpushed local work. A day that
-fails the content check is reported and skipped until the next change.
+Every push to `main`, including an edit committed on github.com, runs `.github/workflows/deploy.yml`: it installs,
+tests, builds and deploys to Pages, live within a couple of minutes. Progress is under the repository's Actions tab;
+a day that fails the content check fails the run, names the file, and leaves the site as it was. The workflow can
+also be run by hand from that tab (Run workflow).
 
-To redeploy automatically on every push instead, give the gh login the `workflow` scope
-(`gh auth refresh -h github.com -s workflow`), restore `deploy.yml` (kept in `ci/deploy.yml`) to
-`.github/workflows/`, push it, and set Pages > Source to GitHub Actions.
+Before the workflow, the site was served from the `gh-pages` branch. `npm run deploy` (push `dist/` to `gh-pages`)
+and `npm run pages:watch` / `pages:sync` (republish `main` from this computer) still work if Pages > Source is
+switched back to "Deploy from a branch".
 
 The date lock is cosmetic: every message ships in the bundle.
 
