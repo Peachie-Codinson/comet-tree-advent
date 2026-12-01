@@ -329,7 +329,7 @@ function Virgo() {
             float tw = 1.0 + 0.1 * sin(uTime * 1.3 + aBright * 40.0);
             vBright = aBright;
             vLight = uLevel * tw * treeShade(gl_Position);
-            gl_PointSize = (10.0 + 30.0 * aBright) * uDpr;
+            gl_PointSize = (6.0 + 14.0 * aBright) * uDpr;
           }`,
         fragmentShader: /* glsl */ `
           uniform vec3 uColor;
@@ -339,10 +339,10 @@ function Virgo() {
             // A crisp bright core and a soft halo, both stronger the brighter the star.
             float r = mix(0.3, 0.2, vBright);
             float core = 1.0 - smoothstep(r * 0.5, r, d);
-            float halo = exp(-d * d * 7.0) * (0.3 + 0.5 * vBright);
-            float a = (core * (0.75 + 0.25 * vBright) + halo) * (1.0 - smoothstep(0.85, 1.0, d));
-            vec3 c = mix(uColor, vec3(1.0), core * 0.8);
-            gl_FragColor = vec4(c * min(1.0, vLight * 1.3), a);
+            float halo = exp(-d * d * 7.0) * (0.12 + 0.3 * vBright);
+            float a = (core * (0.45 + 0.35 * vBright) + halo) * (1.0 - smoothstep(0.85, 1.0, d));
+            vec3 c = mix(uColor, vec3(1.0), core * 0.5);
+            gl_FragColor = vec4(c * vLight, a);
           }`,
       }),
     [uniforms],

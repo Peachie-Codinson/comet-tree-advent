@@ -70,7 +70,7 @@ export const tunable = {
   /** Light levels. The tree should always outrank the sky. */
   balance: {
     stars: 0.85,
-    virgoLines: 0.78,
+    virgoLines: 0.45,
     milkyWay: 0.17,
     haze: 0.21,
     dust: 0.1,
