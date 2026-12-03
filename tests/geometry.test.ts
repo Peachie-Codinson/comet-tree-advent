@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { tunable } from '../src/config';
-import { dragTarget, pxPerStep, releaseTarget } from '../src/geometry/carousel';
+import { dayAt, dragTarget, gap, nearest, pxPerStep, releaseTarget, wrapPos } from '../src/geometry/carousel';
 import {
   litHeight,
   ornamentDiameter,
@@ -11,6 +11,7 @@ import {
   stepAngle,
   stepHeight,
   tOf,
+  loopRotationFor,
   sOf,
   ornamentBoost,
   verticalTan,
@@ -104,5 +105,48 @@ describe('carousel', () => {
     expect(releaseTarget(7, -400)).toBe(3);
     expect(releaseTarget(0.7, 0)).toBe(1);
     expect(releaseTarget(24.5, 100)).toBe(25);
+  });
+});
+
+describe('loop mode', () => {
+  it('wraps positions and days round, either way', () => {
+    expect(wrapPos(26)).toBe(1);
+    expect(wrapPos(25.5)).toBe(25.5);
+    expect(wrapPos(0)).toBe(25);
+    expect(dayAt(26, true)).toBe(1);
+    expect(dayAt(0, true)).toBe(25);
+    expect(dayAt(-24, true)).toBe(1);
+    expect(dayAt(30, false)).toBe(25);
+  });
+  it('measures the way round that is shorter', () => {
+    expect(gap(25, 1, true)).toBe(1);
+    expect(gap(26, 1, true)).toBe(0);
+    expect(gap(25, 1, false)).toBe(24);
+    expect(gap(13, 3, true)).toBe(10);
+  });
+  it('heads for the nearest copy of a day', () => {
+    expect(nearest(25, 1, true)).toBe(26);
+    expect(nearest(27, 24, true)).toBe(24);
+    expect(nearest(40, 15, true)).toBe(40);
+    expect(nearest(40, 3, true)).toBe(28);
+    expect(nearest(25, 1, false)).toBe(1);
+  });
+  it('has no ends to drag or throw against', () => {
+    expect(dragTarget(25, -200, 100, true)).toBe(27);
+    expect(releaseTarget(25.4, 8, true)).toBe(27);
+  });
+  it('keeps turning the same way, lap after lap, through the star', () => {
+    // Matches the plain tree on the first lap.
+    for (const s of [1, 7.5, 25]) expect(loopRotationFor(h, s)).toBeCloseTo(rotationFor(h, s));
+    let before = loopRotationFor(h, 1);
+    for (let s = 1.1; s < 80; s += 0.1) {
+      const now = loopRotationFor(h, s);
+      expect(now).toBeLessThan(before + 1e-9);
+      before = now;
+    }
+    // No jump where the star hands over to the next lap, nor where that lap begins.
+    for (const seam of [25, 26, 51]) expect(loopRotationFor(h, seam + 1e-6)).toBeCloseTo(loopRotationFor(h, seam - 1e-6), 2);
+    // Each lap is a whole number of turns, so day 1 faces front again.
+    expect((loopRotationFor(h, 26) / (2 * Math.PI)) % 1).toBeCloseTo(0);
   });
 });

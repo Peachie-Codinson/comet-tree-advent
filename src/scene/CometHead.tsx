@@ -2,6 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, ShaderMaterial, Vector3 } from 'three';
 import { DAYS, motionSpec, palette } from '../config';
+import { gap } from '../geometry/carousel';
 import { useStore } from '../store';
 import { useTuning } from '../tuning';
 import { billboardVertex } from './glsl';
@@ -133,7 +134,7 @@ export function CometHead() {
   );
 
   useFrame(({ camera }) => {
-    const near = Math.max(0, 1 - Math.abs(rt.s - DAYS));
+    const near = Math.max(0, 1 - gap(rt.s, DAYS, useStore.getState().loop));
     uniforms.uScale.value = 2.4 * (1 + 0.25 * near + 0.15 * near * rt.pop);
     uniforms.uFlare.value = rt.flare;
     uniforms.uTime.value = rt.time;

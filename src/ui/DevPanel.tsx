@@ -91,5 +91,6 @@ export default function DevPanel() {
     if (Object.keys(patch).length) useTuning.setState(patch);
   }, [key]);
 
-  return <Leva hidden={cardUp} collapsed titleBar={{ title: 'Tuning (dev only)' }} />;
+  // Moved down out of the way of the Loop switch in the corner.
+  return <Leva hidden={cardUp} collapsed titleBar={{ title: 'Tuning (dev only)', position: { x: 0, y: 52 } }} />;
 }

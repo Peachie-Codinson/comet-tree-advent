@@ -9,7 +9,7 @@ export const OPEN_BUTTON_ID = 'open-day';
 
 /** Opens the centered day. Tapping the centered ornament does the same. */
 export function OpenBar() {
-  const day = useStore((s) => centeredDay(s.target));
+  const day = useStore((s) => centeredDay(s.target, s.loop));
   const unlocked = useStore((s) => s.unlocked);
   const hidden = useStore((s) => s.phase === 'intro' || isCardUp(s.phase));
   const locked = day > unlocked;
@@ -37,6 +37,33 @@ export function OpenBar() {
         {!locked && <span className="sr-only"> day {day}</span>}
       </button>
     </div>
+  );
+}
+
+/** Loop mode: the camera stays level at day 15 and browsing wraps round from the star to day 1. */
+export function LoopToggle() {
+  const loop = useStore((s) => s.loop);
+  const hidden = useStore((s) => s.phase === 'intro' || isCardUp(s.phase));
+  return (
+    <button
+      className="loop-toggle"
+      data-hidden={hidden || undefined}
+      aria-pressed={loop}
+      title={loop ? 'Loop on: level view, wraps from the star to day 1' : 'Loop off'}
+      onClick={() => useStore.getState().setLoop(!loop)}
+    >
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+        <path
+          d="M17 2l3 3-3 3M20 5H8a5 5 0 0 0-5 5v1M7 22l-3-3 3-3M4 19h12a5 5 0 0 0 5-5v-1"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+      Loop
+    </button>
   );
 }
 
@@ -68,7 +95,7 @@ export function DayList() {
 /** Announces where the carousel has come to rest. */
 export function Announcer() {
   const [text, setText] = useState('');
-  const day = useStore((s) => centeredDay(s.target));
+  const day = useStore((s) => centeredDay(s.target, s.loop));
   const ready = useStore((s) => s.settled && s.phase === 'browsing');
   const unlocked = useStore((s) => s.unlocked);
   useEffect(() => {

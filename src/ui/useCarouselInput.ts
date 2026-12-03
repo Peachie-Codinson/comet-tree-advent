@@ -1,6 +1,6 @@
 import { useDrag } from '@use-gesture/react';
 import { useEffect, type MouseEvent } from 'react';
-import { clampIndex, dragTarget, pxPerStep, releaseTarget, WHEEL_PX_PER_STEP } from '../geometry/carousel';
+import { dragTarget, keepIndex, nearest, pxPerStep, releaseTarget, WHEEL_PX_PER_STEP } from '../geometry/carousel';
 import { picker } from '../picker';
 import { centeredDay, useStore } from '../store';
 import { enableTilt } from '../tilt';
@@ -23,10 +23,10 @@ export function useCarouselInput() {
       }
       if (memo === undefined || useStore.getState().phase !== 'dragging') return memo;
       const step = pxPerStep(innerWidth);
-      const s = dragTarget(memo, mx, step);
+      const s = dragTarget(memo, mx, step, store.loop);
       if (active && !last) store.move(s);
       else {
-        store.move(releaseTarget(s, (-vx * dx * 1000) / step));
+        store.move(releaseTarget(s, (-vx * dx * 1000) / step, store.loop));
         store.setPhase('browsing');
       }
       return memo;
@@ -39,7 +39,7 @@ export function useCarouselInput() {
     const store = useStore.getState();
     const day = store.phase === 'browsing' ? picker.at?.(e.clientX, e.clientY) : null;
     if (!day) return;
-    if (day === centeredDay(store.target) && day <= store.unlocked) enableTilt();
+    if (day === centeredDay(store.target, store.loop) && day <= store.unlocked) enableTilt();
     store.tapDay(day);
   }
 
@@ -50,23 +50,25 @@ export function useCarouselInput() {
       !!(e.target as Element).closest?.('input, textarea, select, [contenteditable], [data-own-input]');
 
     function onKey(e: KeyboardEvent) {
-      const { phase, target, unlocked, requestOpen } = useStore.getState();
+      const { phase, target, unlocked, loop, requestOpen } = useStore.getState();
       if (phase !== 'browsing' || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || ownsInput(e)) return;
-      const here = centeredDay(target);
+      const here = centeredDay(target, loop);
+      // In loop mode the steps count from the position itself, which runs on past 25.
+      const at = loop ? Math.round(target) : here;
       switch (e.key) {
         case 'ArrowRight':
         case 'ArrowUp':
-          go(clampIndex(here + 1));
+          go(keepIndex(at + 1, loop));
           break;
         case 'ArrowLeft':
         case 'ArrowDown':
-          go(clampIndex(here - 1));
+          go(keepIndex(at - 1, loop));
           break;
         case 'Home':
-          go(1);
+          go(nearest(target, 1, loop));
           break;
         case 'End':
-          go(Math.max(1, unlocked));
+          go(nearest(target, Math.max(1, unlocked), loop));
           break;
         case 'Enter':
         case ' ':
@@ -82,18 +84,18 @@ export function useCarouselInput() {
 
     let idle = 0;
     function onWheel(e: WheelEvent) {
-      const { phase, target } = useStore.getState();
+      const { phase, target, loop } = useStore.getState();
       if (phase !== 'browsing' || ownsInput(e)) return;
       e.preventDefault();
       const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1;
       // Scrolling up climbs the tree, like the up arrow. Sideways follows the right arrow.
       const px = (Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : -e.deltaY) * unit;
-      go(clampIndex(target + px / WHEEL_PX_PER_STEP));
+      go(keepIndex(target + px / WHEEL_PX_PER_STEP, loop));
       clearTimeout(idle);
       idle = window.setTimeout(() => {
         // Already whole: something else (Open, a key) took over, so leave its request alone.
-        const { target: now } = useStore.getState();
-        if (!Number.isInteger(now)) go(centeredDay(now));
+        const { target: now, loop: looping } = useStore.getState();
+        if (!Number.isInteger(now)) go(looping ? Math.round(now) : centeredDay(now, false));
       }, WHEEL_IDLE_MS);
     }
 
@@ -102,9 +104,9 @@ export function useCarouselInput() {
       if (e.pointerType !== 'mouse' || e.buttons) return;
       const stage = (e.target as Element).closest?.<HTMLElement>('.stage');
       if (!stage) return;
-      const { phase, target, unlocked } = useStore.getState();
+      const { phase, target, unlocked, loop } = useStore.getState();
       const day = phase === 'browsing' ? picker.at?.(e.clientX, e.clientY) : null;
-      const clickable = day && (day !== centeredDay(target) || day <= unlocked);
+      const clickable = day && (day !== centeredDay(target, loop) || day <= unlocked);
       stage.style.cursor = clickable ? 'pointer' : '';
     }
 

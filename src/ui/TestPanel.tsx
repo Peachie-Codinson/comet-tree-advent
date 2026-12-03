@@ -1,5 +1,6 @@
 import { lazy, Suspense, useId, useState } from 'react';
 import { DAYS } from '../config';
+import { nearest } from '../geometry/carousel';
 import { isCardUp, useStore } from '../store';
 import { useTuning } from '../tuning';
 
@@ -14,7 +15,7 @@ function setDays(n: number) {
   history.replaceState(history.state, '', url.href.replace(/([?&]test)=(?=&|#|$)/, '$1'));
   const store = useStore.getState();
   store.refreshDate();
-  store.move(Math.max(1, n));
+  store.move(nearest(store.target, Math.max(1, n), store.loop));
 }
 
 /** `?test`: pick how many days are unlocked, in any build. */

@@ -2,7 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { DAYS } from './config';
 import { currentUnlocked, opensOn } from './date';
-import { clampIndex } from './geometry/carousel';
+import { dayAt, nearest } from './geometry/carousel';
 
 export type Phase = 'intro' | 'browsing' | 'dragging' | 'opening' | 'front' | 'flipping' | 'reading' | 'closing';
 
@@ -29,6 +29,11 @@ interface State {
   opened: number[];
   /** Last day count whose arrival was watched on this device. */
   lastArrival: number;
+  /**
+   * Loop mode: the camera holds at day 15's height while the tree turns, and browsing runs on past
+   * the star back round to day 1, either way, without end. The target is then any position.
+   */
+  loop: boolean;
 
   move(target: number): void;
   requestOpen(day: number): void;
@@ -39,6 +44,7 @@ interface State {
   finishClose(): void;
   setPhase(phase: Phase): void;
   refreshDate(): void;
+  setLoop(on: boolean): void;
 }
 
 export const isCardUp = (p: Phase) => p !== 'intro' && p !== 'browsing' && p !== 'dragging';
@@ -58,6 +64,7 @@ export const useStore = create<State>()(
       flyRect: { x: 0, y: 0, size: 20 },
       opened: [],
       lastArrival: 0,
+      loop: false,
 
       move(target) {
         const { phase } = get();
@@ -66,17 +73,17 @@ export const useStore = create<State>()(
       requestOpen(day) {
         const s = get();
         if (s.phase !== 'browsing' || day < 1 || day > DAYS) return;
-        set({ target: day, pendingOpen: day <= s.unlocked ? day : null });
+        set({ target: nearest(s.target, day, s.loop), pendingOpen: day <= s.unlocked ? day : null });
       },
       tapDay(day) {
         const s = get();
         if (s.phase !== 'browsing') return;
-        if (day === centeredDay(s.target)) s.requestOpen(day);
-        else s.move(day);
+        if (day === centeredDay(s.target, s.loop)) s.requestOpen(day);
+        else s.move(nearest(s.target, day, s.loop));
       },
       beginOpen(day, rect) {
         if (get().phase !== 'browsing') return;
-        set({ phase: 'opening', openDay: day, pendingOpen: null, closeQueued: false, flyRect: rect, target: day });
+        set({ phase: 'opening', openDay: day, pendingOpen: null, closeQueued: false, flyRect: rect, target: nearest(get().target, day, get().loop) });
       },
       requestClose() {
         const { phase } = get();
@@ -92,6 +99,13 @@ export const useStore = create<State>()(
         set({ phase });
         if (get().closeQueued) get().requestClose();
       },
+      setLoop(on) {
+        const { loop, target } = get();
+        if (on === loop) return;
+        // Leaving the loop: come back to the same day on the plain tree, from wherever the laps got to.
+        if (on) set({ loop: true });
+        else set({ loop: false, target: target - (Math.round(target) - dayAt(target, true)) });
+      },
       refreshDate() {
         const next = currentUnlocked();
         if (next !== get().unlocked) set({ unlocked: next });
@@ -99,14 +113,14 @@ export const useStore = create<State>()(
     }),
     {
       name: 'comet-tree',
-      partialize: (s) => ({ opened: s.opened, lastArrival: s.lastArrival }),
+      partialize: (s) => ({ opened: s.opened, lastArrival: s.lastArrival, loop: s.loop }),
     },
   ),
 );
 
 if (import.meta.env.DEV) (window as unknown as { advent: unknown }).advent = useStore;
 
-export const centeredDay = (target: number) => Math.round(clampIndex(target));
+export const centeredDay = (target: number, loop: boolean) => dayAt(target, loop);
 
 export function describeDay(day: number, d: number, opened: number[]) {
   const name = day === DAYS ? 'Day 25, the star' : `Day ${day}`;

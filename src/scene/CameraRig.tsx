@@ -3,7 +3,8 @@ import { easing } from 'maath';
 import { useEffect } from 'react';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { DAYS, motionSpec } from '../config';
-import { heightAt, litHeight, ornamentBoost, ornamentDiameter, pointAt, radiusAt, rotationFor, stepHeight, tOf, verticalTan } from '../geometry/helix';
+import { gap, LOOP_DAY, wrapPos } from '../geometry/carousel';
+import { heightAt, litHeight, loopRotationFor, ornamentBoost, ornamentDiameter, pointAt, radiusAt, rotationFor, stepHeight, tOf, verticalTan } from '../geometry/helix';
 import { picker } from '../picker';
 import { prefersReducedMotion } from '../reducedMotion';
 import { isCardUp, useStore, type FlyRect } from '../store';
@@ -34,6 +35,15 @@ export function CameraRig() {
     () =>
       useStore.subscribe((now, before) => {
         if (now.target !== before.target) rt.jump = Math.abs(now.target - rt.s);
+      }),
+    [],
+  );
+
+  // Leaving loop mode moves the target back by whole laps: the shown position goes with it, unturned.
+  useEffect(
+    () =>
+      useStore.subscribe((now, before) => {
+        if (before.loop && !now.loop) rt.s += now.target - before.target;
       }),
     [],
   );
@@ -110,9 +120,13 @@ export function CameraRig() {
     if (flared && !reduced) rt.burst += dt;
     easing.damp(rt, 'pop', isCardUp(store.phase) ? 1 : 0, 0.15, dt);
 
-    // Screw motion: the turn and the rise both follow the garland's parameter t(s).
-    const t = tOf(rt.s);
-    rt.phi = rotationFor(helix, rt.s);
+    // Screw motion: the turn and the rise both follow the garland's parameter t(s). In loop mode the
+    // camera eases to day 15's height and distance and holds there while the tree turns.
+    if (reduced) rt.level = store.loop ? 1 : 0;
+    else easing.damp(rt, 'level', store.loop ? 1 : 0, 0.35, dt);
+    const own = tOf(store.loop ? wrapPos(rt.s) : rt.s);
+    const t = own + (tOf(LOOP_DAY) - own) * rt.level;
+    rt.phi = store.loop ? loopRotationFor(helix, rt.s) : rotationFor(helix, rt.s);
     rt.camY = heightAt(helix, t);
 
     const aspect = size.width / size.height;
@@ -167,7 +181,7 @@ function pick(x: number, y: number, camera: PerspectiveCamera, size: { width: nu
     const far = v.z < -0.2;
     const depth = camera.position.z - v.z;
     if (depth <= 0) continue;
-    const focus = 1 + (focusScale - 1) * Math.max(0, 1 - Math.abs(rt.s - day));
+    const focus = 1 + (focusScale - 1) * Math.max(0, 1 - gap(rt.s, day, useStore.getState().loop));
     let d: number;
     if (day === DAYS) {
       // The star sits on its point.

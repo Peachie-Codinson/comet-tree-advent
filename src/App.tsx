@@ -1,6 +1,6 @@
 import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { isCardUp, useStore } from './store';
-import { Announcer, Credits, DayList, OpenBar } from './ui/Controls';
+import { Announcer, Credits, DayList, LoopToggle, OpenBar } from './ui/Controls';
 import { Fallback, hasWebGL } from './ui/Fallback';
 import { startHistory } from './ui/history';
 import { useCarouselInput } from './ui/useCarouselInput';
@@ -45,6 +45,7 @@ export default function App() {
         )}
       </main>
       <OpenBar />
+      {webgl && <LoopToggle />}
       <DayList />
       <Announcer />
       <Credits />

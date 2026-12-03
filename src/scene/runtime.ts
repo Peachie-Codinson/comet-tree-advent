@@ -31,6 +31,8 @@ export const rt = {
   burst: 0,
   /** Time for twinkling. Frozen under reduced motion. */
   time: 0,
+  /** 1 in loop mode, 0 out of it, eased between: how far the camera has settled at the loop's height. */
+  level: useStore.getState().loop ? 1 : 0,
   /** Extra size of the ornament whose card is out. */
   pop: 0,
   /** The canvas's width / height, which decides the ornaments' phone sizes. */

@@ -6,6 +6,7 @@ import { days } from '../content';
 import { angleAt, ornamentBoost, ornamentDiameter, pointAt, radiusAt, stepHeight, tOf } from '../geometry/helix';
 import { prefersReducedMotion } from '../reducedMotion';
 import type { OrnamentShape } from '../schema';
+import { wrapPos } from '../geometry/carousel';
 import { useStore } from '../store';
 import { tuning, useTuning } from '../tuning';
 import { facingGLSL, litGLSL } from './glsl';
@@ -27,14 +28,16 @@ const VERTEX = /* glsl */ `
   attribute vec4 aInfo;   // day, angle, opened, today
   attribute vec3 aDesign; // pattern, markable, height of the loop
   attribute float aPart;
-  uniform float uLit, uSoft, uPhi, uS, uFocus, uPop;
+  uniform float uLit, uSoft, uPhi, uS, uFocus, uPop, uLoop;
   varying vec3 vN, vV, vColor, vPos;
   varying vec4 vInfo;
   varying vec2 vDesign;
   varying float vLit, vFade, vPart;
   ${facingGLSL}${litGLSL}
   void main() {
-    float near = 1.0 - smoothstep(0.0, 1.0, abs(aInfo.x - uS));
+    float away = abs(aInfo.x - uS);
+    if (uLoop > 0.5) away = min(away, ${DAYS.toFixed(1)} - away); // around the loop, either way
+    float near = 1.0 - smoothstep(0.0, 1.0, away);
     // The centered ornament grows from its loop, so it stays hanging from the garland.
     vec3 loop = vec3(0.0, aDesign.z, 0.0);
     vec3 p = loop + (position - loop) * (1.0 + (uFocus - 1.0) * near * (1.0 + 0.35 * uPop));
@@ -164,6 +167,7 @@ export function Ornaments() {
           uSoft: { value: 0.05 },
           uPhi: { value: 0 },
           uS: { value: 1 },
+          uLoop: { value: 0 },
           uFocus: { value: 1 },
           uPop: { value: 0 },
           uPulse: { value: 1 },
@@ -202,7 +206,9 @@ export function Ornaments() {
     u.uLit.value = rt.lit;
     u.uSoft.value = stepHeight(helix) * 0.1;
     u.uPhi.value = rt.phi;
-    u.uS.value = rt.s;
+    const loop = useStore.getState().loop;
+    u.uS.value = loop ? wrapPos(rt.s) : rt.s;
+    u.uLoop.value = loop ? 1 : 0;
     const boost = ornamentBoost(size, rt.aspect);
     u.uFocus.value = boost.focus(size.focusScale);
     u.uPop.value = rt.pop;

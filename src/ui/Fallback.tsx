@@ -18,7 +18,7 @@ const viewBox = [-half, -helix.H - 1.2, half * 2, helix.H + helix.R * 0.2 + 2].j
 export function Fallback() {
   const unlocked = useStore((s) => s.unlocked);
   const opened = useStore((s) => s.opened);
-  const center = useStore((s) => centeredDay(s.target));
+  const center = useStore((s) => centeredDay(s.target, s.loop));
   const pending = useStore((s) => s.pendingOpen);
   const phase = useStore((s) => s.phase);
   const svg = useRef<SVGSVGElement>(null);

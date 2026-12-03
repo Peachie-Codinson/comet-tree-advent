@@ -42,6 +42,19 @@ export function pointAt(h: Helix, t: number): Vec3 {
 /** Tree rotation that turns the point at s to face the camera. */
 export const rotationFor = (h: Helix, s: number) => -angleAt(h, tOf(s));
 
+/**
+ * The same for loop mode, where s runs on past 25: from day 25 the tree turns on, the same way, to
+ * the next whole turn, where day 1 comes round again, and so on lap after lap.
+ */
+export function loopRotationFor(h: Helix, s: number) {
+  const lapAngle = 2 * Math.PI * Math.ceil(h.N + 0.25);
+  const lap = Math.floor((s - 1) / (DAYS));
+  const local = s - lap * DAYS; // in [1, 26)
+  const top = angleAt(h, 1);
+  const angle = local <= DAYS ? angleAt(h, tOf(local)) : top + (lapAngle - top) * (local - DAYS);
+  return -(angle + lap * lapAngle);
+}
+
 export const stepHeight = (h: Helix) => h.H / (DAYS - 1);
 export const stepAngle = (h: Helix) => (2 * Math.PI * h.N) / (DAYS - 1);
 
