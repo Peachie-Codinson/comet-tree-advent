@@ -55,6 +55,8 @@ export const tunable = {
     /** tan(half vertical fov) on wide screens. Upright phones widen it to fit a neighbor per side. */
     wideTan: 0.52,
     maxTan: 0.79,
+    /** Loop mode looks down this far, as a fraction of half the screen, so the lowest days clear the Open button. */
+    loopTilt: 0.2,
   },
   /** Fraction of the tree's turn and rise that each layer follows. */
   parallax: {
