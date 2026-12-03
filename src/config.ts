@@ -57,6 +57,8 @@ export const tunable = {
     maxTan: 0.79,
     /** Loop mode looks down this far, as a fraction of half the screen, so the lowest days clear the Open button. */
     loopTilt: 0.2,
+    /** Loop mode stands this much farther back: 1.2 = 20% farther. */
+    loopZoom: 1.2,
   },
   /** Fraction of the tree's turn and rise that each layer follows. */
   parallax: {

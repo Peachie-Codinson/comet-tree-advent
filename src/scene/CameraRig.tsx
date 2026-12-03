@@ -137,7 +137,9 @@ export function CameraRig() {
       camera.fov = fov;
       camera.updateProjectionMatrix();
     }
-    const near = radiusAt(helix, Math.max(0, t)) + cam.distance + (cam.distanceTop - cam.distance) * t;
+    const near =
+      (radiusAt(helix, Math.max(0, t)) + cam.distance + (cam.distanceTop - cam.distance) * t) *
+      (1 + (cam.loopZoom - 1) * rt.level);
     const far = helix.R + Math.max((helix.H * 0.58) / tan, (helix.R * 1.15) / (tan * aspect));
     const w = rt.wide * rt.wide * (3 - 2 * rt.wide);
     camera.position.set(0, rt.camY + (helix.H * 0.5 - rt.camY) * w, near + (far - near) * w);

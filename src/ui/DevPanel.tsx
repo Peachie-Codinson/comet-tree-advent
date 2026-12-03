@@ -34,6 +34,7 @@ export default function DevPanel() {
     wideTan: { value: tunable.camera.wideTan, min: 0.2, max: 0.8, step: 0.01 },
     maxTan: { value: tunable.camera.maxTan, min: 0.4, max: 1.2, step: 0.01 },
     loopTilt: { value: tunable.camera.loopTilt, min: 0, max: 0.6, step: 0.01 },
+    loopZoom: { value: tunable.camera.loopZoom, min: 1, max: 2, step: 0.05 },
   });
   const layer = (l: { turn: number; rise: number }) => ({
     turn: { value: l.turn, min: 0, max: 2.5, step: 0.01 },

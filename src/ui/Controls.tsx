@@ -44,25 +44,27 @@ export function OpenBar() {
 export function LoopToggle() {
   const loop = useStore((s) => s.loop);
   const hidden = useStore((s) => s.phase === 'intro' || isCardUp(s.phase));
+  const label = loop ? 'Unlock the view: ride up and down the tree again' : 'Lock the view level, and loop round from the star to day 1';
   return (
     <button
       className="loop-toggle"
       data-hidden={hidden || undefined}
       aria-pressed={loop}
-      title={loop ? 'Loop on: level view, wraps from the star to day 1' : 'Loop off'}
+      aria-label="Lock the view level and loop round"
+      title={label}
       onClick={() => useStore.getState().setLoop(!loop)}
     >
-      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+      {/* A padlock: shut while locked, its shackle swung open while not. */}
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+        <rect x="4.5" y="10.5" width="15" height="10.5" rx="2.5" fill="currentColor" />
         <path
-          d="M17 2l3 3-3 3M20 5H8a5 5 0 0 0-5 5v1M7 22l-3-3 3-3M4 19h12a5 5 0 0 0 5-5v-1"
+          d={loop ? 'M8 10.5V7.5a4 4 0 0 1 8 0v3' : 'M8 10.5V7.5a4 4 0 0 1 7.8-1.3'}
           fill="none"
           stroke="currentColor"
-          strokeWidth="2"
+          strokeWidth="2.2"
           strokeLinecap="round"
-          strokeLinejoin="round"
         />
       </svg>
-      Loop
     </button>
   );
 }
