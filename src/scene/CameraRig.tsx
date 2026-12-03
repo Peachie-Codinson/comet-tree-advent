@@ -143,7 +143,7 @@ export function CameraRig() {
     const far = helix.R + Math.max((helix.H * 0.58) / tan, (helix.R * 1.15) / (tan * aspect));
     const w = rt.wide * rt.wide * (3 - 2 * rt.wide);
     camera.position.set(0, rt.camY + (helix.H * 0.5 - rt.camY) * w, near + (far - near) * w);
-    // Loop mode looks down a little, settling with the camera; the wide arrival shot stays level.
+    // Loop mode tilts by loopTilt (negative looks up), settling with the camera; the wide arrival shot stays level.
     camera.rotation.set(-Math.atan(cam.loopTilt * tan) * rt.level * (1 - w), 0, 0);
 
     const settled = Math.abs(rt.s - store.target) < 0.05 && rt.wide < 0.02;

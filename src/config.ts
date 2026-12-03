@@ -55,8 +55,11 @@ export const tunable = {
     /** tan(half vertical fov) on wide screens. Upright phones widen it to fit a neighbor per side. */
     wideTan: 0.52,
     maxTan: 0.79,
-    /** Loop mode looks down this far, as a fraction of half the screen, so the lowest days clear the Open button. */
-    loopTilt: 0.2,
+    /**
+     * Loop mode's look up or down, as a fraction of half the screen: positive looks down (the tree rises on screen),
+     * negative looks up (it sinks). -0.05 balances clear sky above the star against room above the Open button.
+     */
+    loopTilt: -0.05,
     /** Loop mode stands this much farther back: 1.2 = 20% farther. */
     loopZoom: 1.2,
   },
