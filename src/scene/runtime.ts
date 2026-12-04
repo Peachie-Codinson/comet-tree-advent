@@ -1,3 +1,4 @@
+import { gap } from '../geometry/carousel';
 import { litHeight } from '../geometry/helix';
 import { useStore } from '../store';
 import { tuning } from '../tuning';
@@ -39,6 +40,26 @@ export const rt = {
   pop: 0,
   /** The canvas's width / height, which decides the ornaments' phone sizes. */
   aspect: typeof innerWidth === 'number' ? innerWidth / innerHeight : 1,
+  /**
+   * A short turn in lock (see the store's shortTurn): the tree turns from turnFrom to turnTo, the
+   * angle of target turnFor, and the focus fades from sFrom to s as it goes (fade 0 to 1).
+   */
+  turning: false,
+  turnFrom: 0,
+  turnTo: 0,
+  turnFor: 0,
+  sFrom: target,
+  fade: 1,
+  /** Otherwise in the loop the turn follows s, offset by shift: whole turns, once eased to shiftGoal. */
+  shift: 0,
+  shiftGoal: 0,
+  screw: useStore.getState().loop,
 };
+
+/** How much the ornament for a day is in focus, 0 to 1, fading across a short turn. */
+export function focusOf(day: number, loop: boolean) {
+  const at = (s: number) => Math.max(0, 1 - gap(s, day, loop));
+  return rt.fade >= 1 ? at(rt.s) : at(rt.s) * rt.fade + at(rt.sFrom) * (1 - rt.fade);
+}
 
 if (import.meta.env.DEV) (window as unknown as { rt: unknown }).rt = rt;

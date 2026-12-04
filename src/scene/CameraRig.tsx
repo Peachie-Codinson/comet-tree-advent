@@ -3,14 +3,14 @@ import { easing } from 'maath';
 import { useEffect } from 'react';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { DAYS, motionSpec } from '../config';
-import { gap, LOOP_DAY, wrapPos } from '../geometry/carousel';
-import { heightAt, litHeight, loopRotationFor, ornamentBoost, ornamentDiameter, pointAt, radiusAt, rotationFor, stepHeight, tOf, verticalTan } from '../geometry/helix';
+import { LOOP_DAY, wrapPos } from '../geometry/carousel';
+import { heightAt, litHeight, loopRotationFor, nearestTurn, ornamentBoost, ornamentDiameter, pointAt, radiusAt, rotationFor, stepAngle, stepHeight, tOf, verticalTan } from '../geometry/helix';
 import { picker } from '../picker';
 import { prefersReducedMotion } from '../reducedMotion';
 import { isCardUp, useStore, type FlyRect } from '../store';
 import { tuning } from '../tuning';
 import { modelForDay } from './ornamentShapes';
-import { rt } from './runtime';
+import { focusOf, rt } from './runtime';
 
 const v = new Vector3();
 const w = new Vector3();
@@ -87,6 +87,20 @@ export function CameraRig() {
 
     if (!reduced) rt.time += dt;
     const drifting = store.view === 'drift';
+    // A tapped day in lock: the focus moves straight to it, and the tree turns the shortest way.
+    const short = store.view === 'lock' && store.shortTurn;
+    if (short && (!rt.turning || rt.turnFor !== store.target)) {
+      rt.sFrom = rt.fade < 0.5 ? rt.sFrom : rt.s;
+      rt.s = store.target;
+      rt.turnFrom = rt.phi;
+      rt.turnTo = nearestTurn(loopRotationFor(helix, store.target), rt.phi);
+      rt.turnFor = store.target;
+      rt.turning = true;
+      rt.fade = Math.abs(rt.turnTo - rt.turnFrom) < 1e-4 ? 1 : 0;
+      rt.jump = Math.abs(rt.turnTo - rt.turnFrom) / stepAngle(helix);
+    }
+    if (!short) rt.turning = false;
+    const slow = 1 + Math.min(1.8, Math.max(0, rt.jump - 1) * 0.2);
     if (drifting) {
       // The tree turns by itself at an even speed, back through the days so the tail trails behind
       // the comet as it runs, and the target follows it round.
@@ -99,7 +113,6 @@ export function CameraRig() {
     } else if (reduced) {
       if (store.phase === 'dragging' || Math.abs(store.target - rt.s) < 0.05) rt.s = store.target;
     } else {
-      const slow = 1 + Math.min(1.8, Math.max(0, rt.jump - 1) * 0.2);
       easing.damp(rt, 's', store.target, carousel.smoothTime * (store.phase === 'dragging' ? 1 : slow), dt);
     }
 
@@ -142,7 +155,32 @@ export function CameraRig() {
     }
     const own = tOf(store.loop ? wrapPos(rt.s) : rt.s);
     const t = own + (tOf(LOOP_DAY) - own) * rt.level;
-    rt.phi = store.loop ? loopRotationFor(helix, rt.s) : rotationFor(helix, rt.s);
+    if (short) {
+      if (reduced) rt.phi = rt.turnTo;
+      else easing.damp(rt, 'phi', rt.turnTo, carousel.smoothTime * slow, dt);
+      const total = Math.abs(rt.turnTo - rt.turnFrom);
+      rt.fade = total < 1e-4 ? 1 : Math.max(rt.fade, 1 - Math.abs(rt.turnTo - rt.phi) / total);
+      rt.screw = false;
+    } else {
+      if (store.loop) {
+        // Day by day the turn follows s again, from wherever a short turn left the tree: the
+        // offset eases to whole turns, which look the same.
+        const base = loopRotationFor(helix, rt.s);
+        if (!rt.screw) {
+          rt.shift = rt.phi - base;
+          rt.shiftGoal = nearestTurn(0, rt.shift);
+          rt.screw = true;
+        }
+        if (reduced) rt.shift = rt.shiftGoal;
+        else easing.damp(rt, 'shift', rt.shiftGoal, 0.18, dt);
+        rt.phi = base + rt.shift;
+      } else {
+        rt.phi = rotationFor(helix, rt.s);
+        rt.screw = false;
+      }
+      if (reduced) rt.fade = 1;
+      else easing.damp(rt, 'fade', 1, 0.15, dt);
+    }
     rt.camY = heightAt(helix, t);
 
     const aspect = size.width / size.height;
@@ -168,7 +206,7 @@ export function CameraRig() {
     // Loop mode tilts by loopTilt (negative looks up), settling with the camera; the wide arrival shot stays level.
     camera.rotation.set(-Math.atan(cam.loopTilt * tan) * rt.level * (1 - w) * (1 - d), 0, 0);
 
-    const settled = Math.abs(rt.s - store.target) < 0.05 && rt.wide < 0.02;
+    const settled = Math.abs(rt.s - store.target) < 0.05 && rt.wide < 0.02 && (!short || Math.abs(rt.phi - rt.turnTo) < 0.01);
     if (settled !== store.settled) useStore.setState({ settled });
     if (settled && store.pendingOpen != null && store.phase === 'browsing') {
       camera.updateMatrixWorld();
@@ -206,7 +244,7 @@ function pick(x: number, y: number, camera: PerspectiveCamera, size: { width: nu
     const far = v.z < -0.2;
     const depth = camera.position.z - v.z;
     if (depth <= 0) continue;
-    const focus = 1 + (focusScale - 1) * Math.max(0, 1 - gap(rt.s, day, useStore.getState().loop));
+    const focus = 1 + (focusScale - 1) * focusOf(day, useStore.getState().loop);
     let d: number;
     if (day === DAYS) {
       // The star sits on its point.

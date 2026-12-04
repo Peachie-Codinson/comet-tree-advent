@@ -45,6 +45,11 @@ interface State {
    * without end. The target is then any position.
    */
   loop: boolean;
+  /**
+   * In lock, a tapped or linked day comes round by the shortest turn of the tree, whichever way,
+   * instead of winding through every day between. Drags, keys and the wheel turn day by day.
+   */
+  shortTurn: boolean;
 
   move(target: number): void;
   requestOpen(day: number): void;
@@ -77,26 +82,29 @@ export const useStore = create<State>()(
       lastArrival: 0,
       view: 'follow',
       loop: false,
+      shortTurn: false,
 
       move(target) {
         const { phase, view } = get();
         if (view === 'drift') return; // the tree turns by itself
-        if (phase === 'browsing' || phase === 'dragging') set({ target, pendingOpen: null });
+        if (phase === 'browsing' || phase === 'dragging') set({ target, pendingOpen: null, shortTurn: false });
       },
       requestOpen(day) {
         const s = get();
         if (s.phase !== 'browsing' || s.view === 'drift' || day < 1 || day > DAYS) return;
-        set({ target: nearest(s.target, day, s.loop), pendingOpen: day <= s.unlocked ? day : null });
+        set({ target: nearest(s.target, day, s.loop), pendingOpen: day <= s.unlocked ? day : null, shortTurn: s.view === 'lock' });
       },
       tapDay(day) {
         const s = get();
         if (s.phase !== 'browsing' || s.view === 'drift') return;
         if (day === centeredDay(s.target, s.loop)) s.requestOpen(day);
-        else s.move(nearest(s.target, day, s.loop));
+        else set({ target: nearest(s.target, day, s.loop), pendingOpen: null, shortTurn: s.view === 'lock' });
       },
       beginOpen(day, rect) {
         if (get().phase !== 'browsing' || get().view === 'drift') return;
-        set({ phase: 'opening', openDay: day, pendingOpen: null, closeQueued: false, flyRect: rect, target: nearest(get().target, day, get().loop) });
+        const s = get();
+        const target = nearest(s.target, day, s.loop);
+        set({ phase: 'opening', openDay: day, pendingOpen: null, closeQueued: false, flyRect: rect, target, shortTurn: s.shortTurn || (s.view === 'lock' && target !== s.target) });
       },
       requestClose() {
         const { phase } = get();
@@ -115,8 +123,10 @@ export const useStore = create<State>()(
       setView(view) {
         const before = get().view;
         if (view === before) return;
-        // Drift has been turning the target itself: settle on the day nearest the front.
-        if (before === 'drift') set({ target: Math.round(get().target) });
+        // Drift turns back through the days: it comes to rest on the next one to reach the front,
+        // carrying on the way it was going (round from day 1 to 25 if need be).
+        if (before === 'drift') set({ target: Math.floor(get().target) });
+        set({ shortTurn: false });
         if (view === 'drift') set({ pendingOpen: null });
         const target = get().target;
         // Leaving the loop: come back to the same day on the plain tree, from wherever the laps got to.

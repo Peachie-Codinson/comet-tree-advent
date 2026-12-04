@@ -55,6 +55,9 @@ export function loopRotationFor(h: Helix, s: number) {
   return -(angle + lap * lapAngle);
 }
 
+/** The turn equal to goal, give or take whole turns, nearest to from: the shortest way round. */
+export const nearestTurn = (goal: number, from: number) => goal + 2 * Math.PI * Math.round((from - goal) / (2 * Math.PI));
+
 export const stepHeight = (h: Helix) => h.H / (DAYS - 1);
 export const stepAngle = (h: Helix) => (2 * Math.PI * h.N) / (DAYS - 1);
 

@@ -3,12 +3,11 @@ import { MeshLineGeometry, MeshLineMaterial } from 'meshline';
 import { useEffect, useMemo, useRef } from 'react';
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Group, ShaderMaterial, Vector2, Vector3 } from 'three';
 import { DAYS, palette } from '../config';
-import { gap } from '../geometry/carousel';
 import { angleAt, heightAt, ornamentBoost, ornamentDiameter, pointAt, sampleCurve, sOf, stepHeight, tOf } from '../geometry/helix';
 import { tuning, useTuning } from '../tuning';
 import { billboardVertex, facingGLSL, litGLSL } from './glsl';
 import { useStore } from '../store';
-import { rt } from './runtime';
+import { focusOf, rt } from './runtime';
 
 const SAMPLES = 1000;
 
@@ -238,7 +237,7 @@ function Spark() {
     const day = Math.round(sOf(t));
     const landed = Math.max(0, 1 - Math.abs(rt.lit - heightAt(helix, tOf(day))) * 12) * (day < DAYS ? 1 : 0);
     const boost = ornamentBoost(size, rt.aspect);
-    const focus = 1 + (boost.focus(size.focusScale) - 1) * Math.max(0, 1 - gap(rt.s, day, useStore.getState().loop)) * (1 - rt.drift);
+    const focus = 1 + (boost.focus(size.focusScale) - 1) * focusOf(day, useStore.getState().loop) * (1 - rt.drift);
     const r = (ornamentDiameter(helix, size, day) / 2) * boost.rest * focus * landed;
     uniforms.uOffset.value.set(r * 0.68, r * 0.68, r);
   });

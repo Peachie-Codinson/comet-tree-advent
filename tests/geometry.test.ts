@@ -15,6 +15,7 @@ import {
   sOf,
   ornamentBoost,
   verticalTan,
+  nearestTurn,
 } from '../src/geometry/helix';
 
 const h = tunable.helix;
@@ -148,5 +149,28 @@ describe('loop mode', () => {
     for (const seam of [25, 26, 51]) expect(loopRotationFor(h, seam + 1e-6)).toBeCloseTo(loopRotationFor(h, seam - 1e-6), 2);
     // Each lap is a whole number of turns, so day 1 faces front again.
     expect((loopRotationFor(h, 26) / (2 * Math.PI)) % 1).toBeCloseTo(0);
+  });
+});
+
+describe('short turns in lock', () => {
+  const turnBetween = (from: number, to: number) => {
+    const a = loopRotationFor(h, from);
+    return nearestTurn(loopRotationFor(h, to), a) - a;
+  };
+
+  it('never turns the tree more than half way round', () => {
+    for (let from = 1; from <= 25; from++)
+      for (let to = 1; to <= 25; to++) expect(Math.abs(turnBetween(from, to))).toBeLessThanOrEqual(Math.PI + 1e-9);
+  });
+
+  it('lands facing the same way as the long way round', () => {
+    const a = loopRotationFor(h, 1);
+    const end = nearestTurn(loopRotationFor(h, 25), a);
+    expect(Math.cos(end - loopRotationFor(h, 25))).toBeCloseTo(1);
+    expect(Math.sin(end - loopRotationFor(h, 25))).toBeCloseTo(0);
+  });
+
+  it('day 1 to 25 is far less than the winding between them', () => {
+    expect(Math.abs(turnBetween(1, 25))).toBeLessThan(Math.abs(loopRotationFor(h, 25) - loopRotationFor(h, 1)) / 3);
   });
 });

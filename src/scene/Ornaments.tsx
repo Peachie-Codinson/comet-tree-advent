@@ -28,16 +28,20 @@ const VERTEX = /* glsl */ `
   attribute vec4 aInfo;   // day, angle, opened, today
   attribute vec3 aDesign; // pattern, markable, height of the loop
   attribute float aPart;
-  uniform float uLit, uSoft, uPhi, uS, uFocus, uPop, uLoop;
+  uniform float uLit, uSoft, uPhi, uS, uS0, uFade, uFocus, uPop, uLoop;
   varying vec3 vN, vV, vColor, vPos;
   varying vec4 vInfo;
   varying vec2 vDesign;
   varying float vLit, vFade, vPart;
   ${facingGLSL}${litGLSL}
-  void main() {
-    float away = abs(aInfo.x - uS);
+  float nearTo(float s) {
+    float away = abs(aInfo.x - s);
     if (uLoop > 0.5) away = min(away, ${DAYS.toFixed(1)} - away); // around the loop, either way
-    float near = 1.0 - smoothstep(0.0, 1.0, away);
+    return 1.0 - smoothstep(0.0, 1.0, away);
+  }
+  void main() {
+    // Across a short turn the focus fades from the day it left to the day it is going to.
+    float near = mix(nearTo(uS0), nearTo(uS), uFade);
     // The centered ornament grows from its loop, so it stays hanging from the garland.
     vec3 loop = vec3(0.0, aDesign.z, 0.0);
     vec3 p = loop + (position - loop) * (1.0 + (uFocus - 1.0) * near * (1.0 + 0.35 * uPop));
@@ -167,6 +171,8 @@ export function Ornaments() {
           uSoft: { value: 0.05 },
           uPhi: { value: 0 },
           uS: { value: 1 },
+          uS0: { value: 1 },
+          uFade: { value: 1 },
           uLoop: { value: 0 },
           uFocus: { value: 1 },
           uPop: { value: 0 },
@@ -208,6 +214,8 @@ export function Ornaments() {
     u.uPhi.value = rt.phi;
     const loop = useStore.getState().loop;
     u.uS.value = loop ? wrapPos(rt.s) : rt.s;
+    u.uS0.value = loop ? wrapPos(rt.sFrom) : rt.sFrom;
+    u.uFade.value = rt.fade;
     u.uLoop.value = loop ? 1 : 0;
     const boost = ornamentBoost(size, rt.aspect);
     // In drift nothing is centered: every ornament rests at its own size.
@@ -220,7 +228,9 @@ export function Ornaments() {
     const dt = Math.min(delta, 1 / 30);
     const amount = prefersReducedMotion() ? 0 : size.wobble;
     // The tree's spin over the real frame time, even when the step itself is cut short.
-    const spin = delta > 0 ? (rt.phi - swing.phi) / delta : 0;
+    // Whole turns are taken out: the tree can be set round by a full turn, unseen, between modes.
+    const turned = rt.phi - swing.phi - 2 * Math.PI * Math.round((rt.phi - swing.phi) / (2 * Math.PI));
+    const spin = delta > 0 ? turned / delta : 0;
     swing.phi = rt.phi;
     const smooth = swing.spin + (spin - swing.spin) * Math.min(1, dt * 20);
     const kick = smooth - swing.spin; // change of spin this frame: the tree turning throws them sideways
