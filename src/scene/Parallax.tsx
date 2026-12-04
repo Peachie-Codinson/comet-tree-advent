@@ -1,5 +1,6 @@
 import { Sparkles } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
+import { easing } from 'maath';
 import { useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { AdditiveBlending, Color, Group, InstancedBufferAttribute, PlaneGeometry, Points, ShaderMaterial } from 'three';
 import type { Tunable } from '../config';
@@ -16,15 +17,14 @@ const smoothTilt = { x: 0, y: 0, frame: -1 };
  * Under reduced motion it stays where it was when the visit began.
  * The sky is measured from its anchor day instead, so Virgo always sits behind that day's ornament.
  */
-/** How fast a layer catches up after the day in front jumps (a tap, a short turn), per second. */
-const CATCH_UP = 7;
-/** Below this, in radians a frame, a layer simply keeps pace: drags and sweeps stay exact. */
-const KEEP_PACE = 0.04;
+/** How long a layer takes to ease over a jump of the day in front (a tap, a short turn), in s. */
+const EASE_SECONDS = 0.45;
 const wrap = (a: number) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
 
 export function Layer({ layer, children }: { layer: keyof Tunable['parallax']; children: ReactNode }) {
   const group = useRef<Group>(null);
-  const angle = useRef<number | null>(null);
+  // The part of a jump this layer has still to ease over, and how much of rt.skyJumps it has taken.
+  const lag = useRef({ off: 0, taken: rt.skyJumps });
   useFrame((state, dt) => {
     const { helix, parallax, sky } = tuning();
     const { turn, rise } = parallax[layer];
@@ -43,10 +43,16 @@ export function Layer({ layer, children }: { layer: keyof Tunable['parallax']; c
     // Measured from today, so a visit always opens on the same patch of sky; the sky from its anchor
     // day, so Virgo stands behind the star whenever the star is in front, however the tree got there.
     // A jump is caught up the short way round: the sky looks the same a whole turn on.
-    const goal = turn * (rt.skyPhi - homePhi);
-    const off = angle.current == null ? 0 : wrap(goal - angle.current);
-    angle.current = Math.abs(off) < KEEP_PACE ? goal : angle.current! + off * (1 - Math.exp(-dt * CATCH_UP));
-    g.rotation.y = still ? 0 : angle.current + smoothTilt.x * 0.03 * (0.4 + turn);
+    // A jump is taken up as an offset that eases away the short way round (the sky looks the same a
+    // whole turn on), starting and ending gently.
+    const l = lag.current;
+    if (l.taken !== rt.skyJumps) {
+      l.off = wrap(l.off + turn * (rt.skyJumps - l.taken));
+      l.taken = rt.skyJumps;
+    }
+    easing.damp(l, 'off', 0, EASE_SECONDS, dt);
+    const goal = Number.isFinite(rt.skyPhi) ? turn * (rt.skyPhi - homePhi) : 0;
+    g.rotation.y = still ? 0 : goal + l.off + smoothTilt.x * 0.03 * (0.4 + turn);
     // rise × the height on screen: the camera's own rise cancels the rest.
     const lift = still ? 0 : smoothTilt.y * 0.25;
     g.position.y = anchored

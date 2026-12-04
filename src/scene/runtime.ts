@@ -62,7 +62,14 @@ export const rt = {
    * on the plain tree (in the loop, on the first lap). Unlike phi it carries no extra whole turns,
    * which the tree hides but the sky, turning at its own fraction, would show.
    */
-  skyPhi: 0,
+  skyPhi: Number.NaN,
+  /**
+   * Every sudden change of skyPhi so far (a short turn's start, a lap of the loop), summed: before
+   * minus after. Each layer takes up its share and eases it away, so the sky never jumps.
+   */
+  skyJumps: 0,
+  /** Set when s is moved in one go, so the sky counts the change as a jump. */
+  teleport: false,
 };
 
 /** How much the ornament for a day is in focus, 0 to 1, fading across a short turn. */

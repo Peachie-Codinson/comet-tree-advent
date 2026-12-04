@@ -104,6 +104,7 @@ export function CameraRig() {
       rt.fade = Math.abs(rt.turnTo - rt.turnFrom) < 1e-4 ? 1 : 0;
       rt.jump = Math.max(Math.abs(rt.turnTo - rt.turnFrom) / stepAngle(helix), store.loop ? 0 : Math.abs(store.target - rt.s) * 0.5);
       rt.s = store.target;
+      rt.teleport = true;
     }
     if (!short) rt.turning = false;
     const slow = 1 + Math.min(1.8, Math.max(0, rt.jump - 1) * 0.2);
@@ -193,7 +194,11 @@ export function CameraRig() {
       if (reduced) rt.fade = 1;
       else easing.damp(rt, 'fade', 1, 0.15, dt);
     }
-    rt.skyPhi = store.loop ? loopRotationFor(helix, wrapPos(rt.s)) : rotationFor(helix, rt.s);
+    const sky = store.loop ? loopRotationFor(helix, wrapPos(rt.s)) : rotationFor(helix, rt.s);
+    // A short turn's start, a new lap or a change of mode moves it at once: hand that to the sky to ease.
+    if (Number.isFinite(rt.skyPhi) && (rt.teleport || Math.abs(sky - rt.skyPhi) > Math.PI)) rt.skyJumps += rt.skyPhi - sky;
+    rt.teleport = false;
+    rt.skyPhi = sky;
     rt.camY = heightAt(helix, t);
 
     const aspect = size.width / size.height;
