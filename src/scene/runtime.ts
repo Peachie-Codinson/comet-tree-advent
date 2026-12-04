@@ -33,6 +33,8 @@ export const rt = {
   time: 0,
   /** 1 in loop mode, 0 out of it, eased between: how far the camera has settled at the loop's height. */
   level: useStore.getState().loop ? 1 : 0,
+  /** 1 in drift mode, 0 out of it, eased between: the whole tree framed, turning by itself. */
+  drift: useStore.getState().view === 'drift' ? 1 : 0,
   /** Extra size of the ornament whose card is out. */
   pop: 0,
   /** The canvas's width / height, which decides the ornaments' phone sizes. */

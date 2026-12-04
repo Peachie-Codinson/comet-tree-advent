@@ -14,7 +14,7 @@ export function useCarouselInput() {
       const store = useStore.getState();
       if (tap) return memo;
       if (first) {
-        if (store.phase !== 'browsing') {
+        if (store.phase !== 'browsing' || store.view === 'drift') {
           cancel();
           return undefined;
         }
@@ -37,7 +37,7 @@ export function useCarouselInput() {
   // A tap is an ordinary click: filterTaps swallows the click that follows a drag.
   function onClick(e: MouseEvent) {
     const store = useStore.getState();
-    const day = store.phase === 'browsing' ? picker.at?.(e.clientX, e.clientY) : null;
+    const day = store.phase === 'browsing' && store.view !== 'drift' ? picker.at?.(e.clientX, e.clientY) : null;
     if (!day) return;
     if (day === centeredDay(store.target, store.loop) && day <= store.unlocked) enableTilt();
     store.tapDay(day);
@@ -104,8 +104,8 @@ export function useCarouselInput() {
       if (e.pointerType !== 'mouse' || e.buttons) return;
       const stage = (e.target as Element).closest?.<HTMLElement>('.stage');
       if (!stage) return;
-      const { phase, target, unlocked, loop } = useStore.getState();
-      const day = phase === 'browsing' ? picker.at?.(e.clientX, e.clientY) : null;
+      const { phase, target, unlocked, loop, view } = useStore.getState();
+      const day = phase === 'browsing' && view !== 'drift' ? picker.at?.(e.clientX, e.clientY) : null;
       const clickable = day && (day !== centeredDay(target, loop) || day <= unlocked);
       stage.style.cursor = clickable ? 'pointer' : '';
     }

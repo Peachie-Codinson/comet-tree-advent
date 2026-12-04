@@ -62,6 +62,9 @@ export const tunable = {
     loopTilt: -0.05,
     /** Loop mode stands this much farther back: 1.2 = 20% farther. */
     loopZoom: 1.2,
+    /** Drift mode: seconds for one whole turn of the tree, and how much of the screen the tree fills. */
+    driftTurnSeconds: 45,
+    driftFill: 0.9,
   },
   /** Fraction of the tree's turn and rise that each layer follows. */
   parallax: {

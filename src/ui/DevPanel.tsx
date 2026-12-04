@@ -35,6 +35,8 @@ export default function DevPanel() {
     maxTan: { value: tunable.camera.maxTan, min: 0.4, max: 1.2, step: 0.01 },
     loopTilt: { value: tunable.camera.loopTilt, min: -0.4, max: 0.6, step: 0.01 },
     loopZoom: { value: tunable.camera.loopZoom, min: 1, max: 2, step: 0.05 },
+    driftTurnSeconds: { value: tunable.camera.driftTurnSeconds, min: 10, max: 180, step: 5 },
+    driftFill: { value: tunable.camera.driftFill, min: 0.5, max: 1.1, step: 0.01 },
   });
   const layer = (l: { turn: number; rise: number }) => ({
     turn: { value: l.turn, min: 0, max: 2.5, step: 0.01 },

@@ -210,7 +210,8 @@ export function Ornaments() {
     u.uS.value = loop ? wrapPos(rt.s) : rt.s;
     u.uLoop.value = loop ? 1 : 0;
     const boost = ornamentBoost(size, rt.aspect);
-    u.uFocus.value = boost.focus(size.focusScale);
+    // In drift nothing is centered: every ornament rests at its own size.
+    u.uFocus.value = 1 + (boost.focus(size.focusScale) - 1) * (1 - rt.drift);
     u.uPop.value = rt.pop;
     u.uRing.value = tuning().balance.mutedRing;
     u.uPulse.value = 1 + 0.15 * Math.sin((rt.time * 2 * Math.PI) / motionSpec.pulseSeconds);

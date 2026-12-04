@@ -238,7 +238,7 @@ function Spark() {
     const day = Math.round(sOf(t));
     const landed = Math.max(0, 1 - Math.abs(rt.lit - heightAt(helix, tOf(day))) * 12) * (day < DAYS ? 1 : 0);
     const boost = ornamentBoost(size, rt.aspect);
-    const focus = 1 + (boost.focus(size.focusScale) - 1) * Math.max(0, 1 - gap(rt.s, day, useStore.getState().loop));
+    const focus = 1 + (boost.focus(size.focusScale) - 1) * Math.max(0, 1 - gap(rt.s, day, useStore.getState().loop)) * (1 - rt.drift);
     const r = (ornamentDiameter(helix, size, day) / 2) * boost.rest * focus * landed;
     uniforms.uOffset.value.set(r * 0.68, r * 0.68, r);
   });

@@ -21,6 +21,8 @@ export function startHistory() {
   // A link straight to a day: put the plain page underneath it, then open once the tree is up.
   const linked = dayFromHash();
   if (linked) {
+    // A link to a day is a request to read it: drift, which opens nothing, gives way to the level view.
+    if (getState().view === 'drift') getState().setView('lock');
     const { unlocked } = getState();
     if (linked > unlocked) history.replaceState(null, '', bare());
     else if (!history.state?.advent) {

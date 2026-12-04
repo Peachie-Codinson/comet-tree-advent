@@ -166,37 +166,74 @@ button {
   color: var(--spark);
 }
 
-/* Loop mode's switch, a padlock in the top corner while browsing. */
-.loop-toggle {
+/* The view switch: a pill in the top corner whose gold knob sits on drift, lock or follow. */
+.view-switch {
   position: fixed;
   top: calc(env(safe-area-inset-top) + 0.9rem);
   right: calc(env(safe-area-inset-right) + 0.9rem);
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  padding: 0;
-  border: 0;
+  display: flex;
+  padding: 3px;
   border-radius: 999px;
   background: rgb(20 26 58 / 0.72);
   box-shadow: inset 0 0 0 1px #3a4160;
-  color: #b4bddd;
-  cursor: pointer;
-  transition:
-    opacity 0.35s ease,
-    background-color 0.2s ease,
-    color 0.2s ease;
+  touch-action: none;
+  user-select: none;
+  transition: opacity 0.35s ease;
 }
 
-.loop-toggle[aria-pressed='true'] {
+.view-switch[data-hidden] {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.view-switch-slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: #7f89b0;
+  cursor: pointer;
+}
+
+.view-switch-slot[aria-checked='true'] {
+  color: transparent; /* the knob shows this one */
+}
+
+.view-switch-slot:focus-visible {
+  outline: 2px solid var(--spark);
+  outline-offset: 1px;
+}
+
+@media (hover: hover) {
+  .view-switch-slot[aria-checked='false']:hover {
+    color: #c9d1ee;
+  }
+}
+
+.view-switch-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
   background: var(--gold);
   box-shadow: 0 0 18px rgb(255 201 107 / 0.35);
   color: var(--ink);
+  pointer-events: none;
+  transition: transform 0.25s cubic-bezier(0.3, 0.7, 0.4, 1);
 }
 
-.loop-toggle[data-hidden] {
-  opacity: 0;
-  visibility: hidden;
+.view-switch[data-dragging] .view-switch-knob {
+  transition: none;
 }
 
 .credits {

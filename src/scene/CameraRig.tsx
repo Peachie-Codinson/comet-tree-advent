@@ -86,8 +86,18 @@ export function CameraRig() {
     const reduced = prefersReducedMotion();
 
     if (!reduced) rt.time += dt;
-    else if (store.phase === 'dragging' || Math.abs(store.target - rt.s) < 0.05) rt.s = store.target;
-    if (!reduced) {
+    const drifting = store.view === 'drift';
+    if (drifting) {
+      // The tree turns by itself at an even speed, and the target follows it round.
+      if (!reduced && store.phase === 'browsing') {
+        const turnRate = (2 * Math.PI) / cam.driftTurnSeconds;
+        const perStep = Math.abs(loopRotationFor(helix, rt.s + 0.001) - loopRotationFor(helix, rt.s)) / 0.001;
+        rt.s += Math.min(1, (turnRate * dt) / Math.max(perStep, 1e-3));
+      }
+      if (Math.abs(store.target - rt.s) > 0.02) useStore.setState({ target: rt.s });
+    } else if (reduced) {
+      if (store.phase === 'dragging' || Math.abs(store.target - rt.s) < 0.05) rt.s = store.target;
+    } else {
       const slow = 1 + Math.min(1.8, Math.max(0, rt.jump - 1) * 0.2);
       easing.damp(rt, 's', store.target, carousel.smoothTime * (store.phase === 'dragging' ? 1 : slow), dt);
     }
@@ -122,8 +132,13 @@ export function CameraRig() {
 
     // Screw motion: the turn and the rise both follow the garland's parameter t(s). In loop mode the
     // camera eases to day 15's height and distance and holds there while the tree turns.
-    if (reduced) rt.level = store.loop ? 1 : 0;
-    else easing.damp(rt, 'level', store.loop ? 1 : 0, 0.35, dt);
+    if (reduced) {
+      rt.level = store.loop ? 1 : 0;
+      rt.drift = drifting ? 1 : 0;
+    } else {
+      easing.damp(rt, 'level', store.loop ? 1 : 0, 0.35, dt);
+      easing.damp(rt, 'drift', drifting ? 1 : 0, 0.5, dt);
+    }
     const own = tOf(store.loop ? wrapPos(rt.s) : rt.s);
     const t = own + (tOf(LOOP_DAY) - own) * rt.level;
     rt.phi = store.loop ? loopRotationFor(helix, rt.s) : rotationFor(helix, rt.s);
@@ -142,9 +157,15 @@ export function CameraRig() {
       (1 + (cam.loopZoom - 1) * rt.level);
     const far = helix.R + Math.max((helix.H * 0.58) / tan, (helix.R * 1.15) / (tan * aspect));
     const w = rt.wide * rt.wide * (3 - 2 * rt.wide);
-    camera.position.set(0, rt.camY + (helix.H * 0.5 - rt.camY) * w, near + (far - near) * w);
+    // Drift frames the whole tree as large as the screen allows, the star and the tail in view.
+    const fill = cam.driftFill;
+    const driftZ = helix.R + Math.max((helix.H * 0.5) / (tan * fill), (helix.R * 1.05) / (tan * aspect * fill));
+    const d = rt.drift * rt.drift * (3 - 2 * rt.drift);
+    const y = rt.camY + (helix.H * 0.5 - rt.camY) * w;
+    const z = near + (far - near) * w;
+    camera.position.set(0, y + (helix.H * 0.47 - y) * d, z + (driftZ - z) * d);
     // Loop mode tilts by loopTilt (negative looks up), settling with the camera; the wide arrival shot stays level.
-    camera.rotation.set(-Math.atan(cam.loopTilt * tan) * rt.level * (1 - w), 0, 0);
+    camera.rotation.set(-Math.atan(cam.loopTilt * tan) * rt.level * (1 - w) * (1 - d), 0, 0);
 
     const settled = Math.abs(rt.s - store.target) < 0.05 && rt.wide < 0.02;
     if (settled !== store.settled) useStore.setState({ settled });

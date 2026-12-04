@@ -4,6 +4,16 @@ import { DAYS } from './config';
 import { currentUnlocked, opensOn } from './date';
 import { dayAt, nearest } from './geometry/carousel';
 
+/**
+ * How the tree is viewed, from the switch in the corner:
+ * - follow: the camera rides up and down the tree with the days (the default);
+ * - lock: the camera holds level at day 15 and browsing loops round from the star to day 1;
+ * - drift: the whole tree fills the screen and turns slowly by itself, like a comet passing.
+ *   Nothing can be opened in drift.
+ */
+export type View = 'follow' | 'lock' | 'drift';
+export const VIEWS: View[] = ['drift', 'lock', 'follow'];
+
 export type Phase = 'intro' | 'browsing' | 'dragging' | 'opening' | 'front' | 'flipping' | 'reading' | 'closing';
 
 /** An ornament's place on screen, in CSS pixels. */
@@ -29,9 +39,10 @@ interface State {
   opened: number[];
   /** Last day count whose arrival was watched on this device. */
   lastArrival: number;
+  view: View;
   /**
-   * Loop mode: the camera holds at day 15's height while the tree turns, and browsing runs on past
-   * the star back round to day 1, either way, without end. The target is then any position.
+   * Loop mode, in lock and drift: browsing runs on past the star back round to day 1, either way,
+   * without end. The target is then any position.
    */
   loop: boolean;
 
@@ -44,7 +55,7 @@ interface State {
   finishClose(): void;
   setPhase(phase: Phase): void;
   refreshDate(): void;
-  setLoop(on: boolean): void;
+  setView(view: View): void;
 }
 
 export const isCardUp = (p: Phase) => p !== 'intro' && p !== 'browsing' && p !== 'dragging';
@@ -64,25 +75,27 @@ export const useStore = create<State>()(
       flyRect: { x: 0, y: 0, size: 20 },
       opened: [],
       lastArrival: 0,
+      view: 'follow',
       loop: false,
 
       move(target) {
-        const { phase } = get();
+        const { phase, view } = get();
+        if (view === 'drift') return; // the tree turns by itself
         if (phase === 'browsing' || phase === 'dragging') set({ target, pendingOpen: null });
       },
       requestOpen(day) {
         const s = get();
-        if (s.phase !== 'browsing' || day < 1 || day > DAYS) return;
+        if (s.phase !== 'browsing' || s.view === 'drift' || day < 1 || day > DAYS) return;
         set({ target: nearest(s.target, day, s.loop), pendingOpen: day <= s.unlocked ? day : null });
       },
       tapDay(day) {
         const s = get();
-        if (s.phase !== 'browsing') return;
+        if (s.phase !== 'browsing' || s.view === 'drift') return;
         if (day === centeredDay(s.target, s.loop)) s.requestOpen(day);
         else s.move(nearest(s.target, day, s.loop));
       },
       beginOpen(day, rect) {
-        if (get().phase !== 'browsing') return;
+        if (get().phase !== 'browsing' || get().view === 'drift') return;
         set({ phase: 'opening', openDay: day, pendingOpen: null, closeQueued: false, flyRect: rect, target: nearest(get().target, day, get().loop) });
       },
       requestClose() {
@@ -99,12 +112,16 @@ export const useStore = create<State>()(
         set({ phase });
         if (get().closeQueued) get().requestClose();
       },
-      setLoop(on) {
-        const { loop, target } = get();
-        if (on === loop) return;
+      setView(view) {
+        const before = get().view;
+        if (view === before) return;
+        // Drift has been turning the target itself: settle on the day nearest the front.
+        if (before === 'drift') set({ target: Math.round(get().target) });
+        if (view === 'drift') set({ pendingOpen: null });
+        const target = get().target;
         // Leaving the loop: come back to the same day on the plain tree, from wherever the laps got to.
-        if (on) set({ loop: true });
-        else set({ loop: false, target: target - (Math.round(target) - dayAt(target, true)) });
+        if (view === 'follow') set({ view, loop: false, target: target - (Math.round(target) - dayAt(target, true)) });
+        else set({ view, loop: true });
       },
       refreshDate() {
         const next = currentUnlocked();
@@ -113,7 +130,13 @@ export const useStore = create<State>()(
     }),
     {
       name: 'comet-tree',
-      partialize: (s) => ({ opened: s.opened, lastArrival: s.lastArrival, loop: s.loop }),
+      partialize: (s) => ({ opened: s.opened, lastArrival: s.lastArrival, view: s.view }),
+      // The view is remembered; a device that had the earlier on/off Loop switch on comes back locked.
+      merge: (saved, current) => {
+        const s = (saved ?? {}) as Partial<State> & { loop?: boolean };
+        const view: View = s.view && VIEWS.includes(s.view) ? s.view : s.loop ? 'lock' : 'follow';
+        return { ...current, opened: s.opened ?? current.opened, lastArrival: s.lastArrival ?? current.lastArrival, view, loop: view !== 'follow' };
+      },
     },
   ),
 );
