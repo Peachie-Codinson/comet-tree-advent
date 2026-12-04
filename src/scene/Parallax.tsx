@@ -16,8 +16,15 @@ const smoothTilt = { x: 0, y: 0, frame: -1 };
  * Under reduced motion it stays where it was when the visit began.
  * The sky is measured from its anchor day instead, so Virgo always sits behind that day's ornament.
  */
+/** How fast a layer catches up after the day in front jumps (a tap, a short turn), per second. */
+const CATCH_UP = 7;
+/** Below this, in radians a frame, a layer simply keeps pace: drags and sweeps stay exact. */
+const KEEP_PACE = 0.04;
+const wrap = (a: number) => a - 2 * Math.PI * Math.round(a / (2 * Math.PI));
+
 export function Layer({ layer, children }: { layer: keyof Tunable['parallax']; children: ReactNode }) {
   const group = useRef<Group>(null);
+  const angle = useRef<number | null>(null);
   useFrame((state, dt) => {
     const { helix, parallax, sky } = tuning();
     const { turn, rise } = parallax[layer];
@@ -33,8 +40,13 @@ export function Layer({ layer, children }: { layer: keyof Tunable['parallax']; c
       smoothTilt.y += (tilt.y - smoothTilt.y) * k;
     }
     const g = group.current!;
-    // Measured from today, so a visit always opens on the same patch of sky.
-    g.rotation.y = still ? 0 : turn * (rt.phi - homePhi) + smoothTilt.x * 0.03 * (0.4 + turn);
+    // Measured from today, so a visit always opens on the same patch of sky; the sky from its anchor
+    // day, so Virgo stands behind the star whenever the star is in front, however the tree got there.
+    // A jump is caught up the short way round: the sky looks the same a whole turn on.
+    const goal = turn * (rt.skyPhi - homePhi);
+    const off = angle.current == null ? 0 : wrap(goal - angle.current);
+    angle.current = Math.abs(off) < KEEP_PACE ? goal : angle.current! + off * (1 - Math.exp(-dt * CATCH_UP));
+    g.rotation.y = still ? 0 : angle.current + smoothTilt.x * 0.03 * (0.4 + turn);
     // rise × the height on screen: the camera's own rise cancels the rest.
     const lift = still ? 0 : smoothTilt.y * 0.25;
     g.position.y = anchored

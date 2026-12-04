@@ -193,6 +193,7 @@ export function CameraRig() {
       if (reduced) rt.fade = 1;
       else easing.damp(rt, 'fade', 1, 0.15, dt);
     }
+    rt.skyPhi = store.loop ? loopRotationFor(helix, wrapPos(rt.s)) : rotationFor(helix, rt.s);
     rt.camY = heightAt(helix, t);
 
     const aspect = size.width / size.height;

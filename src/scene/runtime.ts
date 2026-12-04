@@ -57,6 +57,12 @@ export const rt = {
   /** The position the camera's height follows: s, except across a short turn, where it glides. */
   hs: target,
   hOff: 0,
+  /**
+   * The turn the sky measures from: the turn that belongs to the day in front, counted from day 1
+   * on the plain tree (in the loop, on the first lap). Unlike phi it carries no extra whole turns,
+   * which the tree hides but the sky, turning at its own fraction, would show.
+   */
+  skyPhi: 0,
 };
 
 /** How much the ornament for a day is in focus, 0 to 1, fading across a short turn. */

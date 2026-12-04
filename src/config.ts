@@ -71,7 +71,8 @@ export const tunable = {
     /** Near 0: the dust barely moves while browsing and only drifts. */
     dust: { turn: 0.02, rise: 0 },
     haze: { turn: 0.35, rise: 0.2 },
-    sky: { turn: 0.79, rise: 1.02 },
+    /** 0.75: a lap of the loop is four whole turns, so the sky comes round with it, seamless. */
+    sky: { turn: 0.75, rise: 1.02 },
   },
   sky: {
     /** Celestial point, in degrees, placed behind the anchor day's ornament: the middle of Virgo. */
