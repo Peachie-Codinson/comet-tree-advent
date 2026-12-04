@@ -88,11 +88,12 @@ export function CameraRig() {
     if (!reduced) rt.time += dt;
     const drifting = store.view === 'drift';
     if (drifting) {
-      // The tree turns by itself at an even speed, and the target follows it round.
+      // The tree turns by itself at an even speed, back through the days so the tail trails behind
+      // the comet as it runs, and the target follows it round.
       if (!reduced && store.phase === 'browsing') {
         const turnRate = (2 * Math.PI) / cam.driftTurnSeconds;
-        const perStep = Math.abs(loopRotationFor(helix, rt.s + 0.001) - loopRotationFor(helix, rt.s)) / 0.001;
-        rt.s += Math.min(1, (turnRate * dt) / Math.max(perStep, 1e-3));
+        const perStep = Math.abs(loopRotationFor(helix, rt.s) - loopRotationFor(helix, rt.s - 0.001)) / 0.001;
+        rt.s -= Math.min(1, (turnRate * dt) / Math.max(perStep, 1e-3));
       }
       if (Math.abs(store.target - rt.s) > 0.02) useStore.setState({ target: rt.s });
     } else if (reduced) {
