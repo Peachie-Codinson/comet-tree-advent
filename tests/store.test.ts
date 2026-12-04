@@ -72,4 +72,20 @@ describe('view switch', () => {
     useStore.getState().tapDay(1);
     expect(useStore.getState()).toMatchObject({ zoomed: false, target: 1, pendingOpen: null });
   });
+
+  it('a dot tapped on the strip takes the short turn in any view; the slider sweeps', () => {
+    reset('follow', 4);
+    useStore.getState().goTo(25, true);
+    expect(useStore.getState()).toMatchObject({ target: 25, shortTurn: true });
+    useStore.getState().slideTo(12.4);
+    expect(useStore.getState()).toMatchObject({ target: 12.4, shortTurn: false });
+  });
+
+  it('the slider stays on the lap the locked tree is on', () => {
+    reset('lock', 53); // day 3, two laps on
+    useStore.getState().slideTo(20.5);
+    expect(useStore.getState().target).toBe(70.5);
+    useStore.getState().slideTo(40);
+    expect(useStore.getState().target).toBe(75); // the strip ends at the star
+  });
 });

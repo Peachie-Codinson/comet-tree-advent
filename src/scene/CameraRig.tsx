@@ -45,6 +45,8 @@ export function CameraRig() {
     () =>
       useStore.subscribe((now, before) => {
         if (before.loop && !now.loop) rt.s += now.target - before.target;
+        // The turn is worked out afresh from where the tree stands, so it carries on unbroken.
+        if (before.loop !== now.loop) rt.screw = false;
       }),
     [],
   );
@@ -88,17 +90,20 @@ export function CameraRig() {
 
     if (!reduced) rt.time += dt;
     const drifting = store.view === 'drift';
-    // A tapped day in lock: the focus moves straight to it, and the tree turns the shortest way.
-    const short = store.view === 'lock' && store.shortTurn;
+    const turnOf = (s: number) => (store.loop ? loopRotationFor(helix, s) : rotationFor(helix, s));
+    // A tapped day (in lock, or from the day strip): the focus moves straight to it, the tree turns
+    // the shortest way, and the camera glides to its height.
+    const short = store.shortTurn && !drifting;
     if (short && (!rt.turning || rt.turnFor !== store.target)) {
+      if (!rt.turning) rt.hs = rt.s + rt.hOff;
       rt.sFrom = rt.fade < 0.5 ? rt.sFrom : rt.s;
-      rt.s = store.target;
       rt.turnFrom = rt.phi;
-      rt.turnTo = nearestTurn(loopRotationFor(helix, store.target), rt.phi);
+      rt.turnTo = nearestTurn(turnOf(store.target), rt.phi);
       rt.turnFor = store.target;
       rt.turning = true;
       rt.fade = Math.abs(rt.turnTo - rt.turnFrom) < 1e-4 ? 1 : 0;
-      rt.jump = Math.abs(rt.turnTo - rt.turnFrom) / stepAngle(helix);
+      rt.jump = Math.max(Math.abs(rt.turnTo - rt.turnFrom) / stepAngle(helix), store.loop ? 0 : Math.abs(store.target - rt.s) * 0.5);
+      rt.s = store.target;
     }
     if (!short) rt.turning = false;
     const slow = 1 + Math.min(1.8, Math.max(0, rt.jump - 1) * 0.2);
@@ -156,7 +161,16 @@ export function CameraRig() {
       if (gesture.pinch != null) rt.drift = gesture.pinch;
       else easing.damp(rt, 'drift', drifting || store.zoomed ? 1 : 0, 0.5, dt);
     }
-    const own = tOf(store.loop ? wrapPos(rt.s) : rt.s);
+    if (short) {
+      if (reduced) rt.hs = rt.s;
+      else easing.damp(rt, 'hs', rt.s, carousel.smoothTime * slow, dt);
+      rt.hOff = rt.hs - rt.s;
+    } else {
+      if (reduced) rt.hOff = 0;
+      else easing.damp(rt, 'hOff', 0, 0.18, dt);
+      rt.hs = rt.s + rt.hOff;
+    }
+    const own = tOf(store.loop ? wrapPos(rt.hs) : rt.hs);
     const t = own + (tOf(LOOP_DAY) - own) * rt.level;
     if (short) {
       if (reduced) rt.phi = rt.turnTo;
@@ -165,22 +179,17 @@ export function CameraRig() {
       rt.fade = total < 1e-4 ? 1 : Math.max(rt.fade, 1 - Math.abs(rt.turnTo - rt.phi) / total);
       rt.screw = false;
     } else {
-      if (store.loop) {
-        // Day by day the turn follows s again, from wherever a short turn left the tree: the
-        // offset eases to whole turns, which look the same.
-        const base = loopRotationFor(helix, rt.s);
-        if (!rt.screw) {
-          rt.shift = rt.phi - base;
-          rt.shiftGoal = nearestTurn(0, rt.shift);
-          rt.screw = true;
-        }
-        if (reduced) rt.shift = rt.shiftGoal;
-        else easing.damp(rt, 'shift', rt.shiftGoal, 0.18, dt);
-        rt.phi = base + rt.shift;
-      } else {
-        rt.phi = rotationFor(helix, rt.s);
-        rt.screw = false;
+      // Day by day the turn follows s again, from wherever a short turn left the tree: the offset
+      // eases to whole turns, which look the same.
+      const base = turnOf(rt.s);
+      if (!rt.screw) {
+        rt.shift = rt.phi - base;
+        rt.shiftGoal = nearestTurn(0, rt.shift);
+        rt.screw = true;
       }
+      if (reduced) rt.shift = rt.shiftGoal;
+      else easing.damp(rt, 'shift', rt.shiftGoal, 0.18, dt);
+      rt.phi = base + rt.shift;
       if (reduced) rt.fade = 1;
       else easing.damp(rt, 'fade', 1, 0.15, dt);
     }
@@ -209,7 +218,7 @@ export function CameraRig() {
     // Loop mode tilts by loopTilt (negative looks up), settling with the camera; the wide arrival shot stays level.
     camera.rotation.set(-Math.atan(cam.loopTilt * tan) * rt.level * (1 - w) * (1 - d), 0, 0);
 
-    const settled = Math.abs(rt.s - store.target) < 0.05 && rt.wide < 0.02 && (!short || Math.abs(rt.phi - rt.turnTo) < 0.01);
+    const settled = Math.abs(rt.s - store.target) < 0.05 && rt.wide < 0.02 && (!short || (Math.abs(rt.phi - rt.turnTo) < 0.01 && Math.abs(rt.hs - rt.s) < 0.05));
     if (settled !== store.settled) useStore.setState({ settled });
     if (settled && store.pendingOpen != null && store.phase === 'browsing') {
       camera.updateMatrixWorld();

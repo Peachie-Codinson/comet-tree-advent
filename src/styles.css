@@ -152,6 +152,69 @@ button {
   -webkit-user-select: none;
 }
 
+.day-strip {
+  position: relative;
+  transition: height 0.2s ease, transform 0.2s ease;
+}
+
+/* Held, the row becomes a slider: taller, with a track, and the rest of the bar steps back. */
+.day-strip::after {
+  content: '';
+  position: absolute;
+  inset-inline: 2%;
+  top: 50%;
+  height: 2px;
+  border-radius: 1px;
+  background: rgb(201 211 245 / 0.35);
+  transform: translateY(-50%) scaleX(0.6);
+  opacity: 0;
+  transition: opacity 0.2s, transform 0.2s;
+  pointer-events: none;
+  z-index: -1;
+}
+
+.day-strip[data-sliding] {
+  transform: scale(1.05);
+  height: 2.75rem;
+}
+
+.day-strip[data-sliding]::after {
+  opacity: 1;
+  transform: translateY(-50%);
+}
+
+.day-strip[data-sliding] .day-dot::before {
+  width: 0.5rem;
+  height: 0.5rem;
+}
+
+.day-strip-label {
+  position: absolute;
+  bottom: 100%;
+  margin-bottom: 0.35rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: var(--gold);
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+  box-shadow: 0 2px 12px rgb(7 11 31 / 0.6);
+}
+
+.open-bar > .open-day,
+.open-bar > .open-button {
+  transition: opacity 0.2s ease;
+}
+
+.open-bar[data-sliding] > .open-day,
+.open-bar[data-sliding] > .open-button {
+  opacity: 0.2;
+}
+
 .day-dot {
   position: relative;
 }

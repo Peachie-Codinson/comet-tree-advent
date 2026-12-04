@@ -46,8 +46,9 @@ interface State {
    */
   loop: boolean;
   /**
-   * In lock, a tapped or linked day comes round by the shortest turn of the tree, whichever way,
-   * instead of winding through every day between. Drags, keys and the wheel turn day by day.
+   * A tapped or linked day in lock, or a day tapped on the strip in any view, comes round by the
+   * shortest turn of the tree, whichever way, instead of winding through every day between. Drags,
+   * keys, the wheel and the strip's slider turn day by day.
    */
   shortTurn: boolean;
   /** Favourite days, starred on the card to come back to. */
@@ -60,7 +61,12 @@ interface State {
   /** A tap on an ornament: the centered one opens, any other comes to the center. */
   tapDay(day: number): void;
   /** Bring a day to the front without opening it: the day strip, and taps on a zoomed-out tree. */
-  goTo(day: number): void;
+  goTo(day: number, short?: boolean): void;
+  /**
+   * The strip's slider: day position s (fractional, 1 to 25) on the lap the tree is on, so sliding
+   * sweeps through the days in order. Ends with a whole day, when the finger lifts.
+   */
+  slideTo(s: number): void;
   toggleFav(day: number): void;
   setZoomed(zoomed: boolean): void;
   beginOpen(day: number, rect: FlyRect): void;
@@ -114,10 +120,16 @@ export const useStore = create<State>()(
         } else if (day === centeredDay(s.target, s.loop)) s.requestOpen(day);
         else s.goTo(day);
       },
-      goTo(day) {
+      goTo(day, short = get().view === 'lock') {
         const s = get();
         if (s.phase !== 'browsing' || s.view === 'drift' || day < 1 || day > DAYS) return;
-        set({ target: nearest(s.target, day, s.loop), pendingOpen: null, shortTurn: s.view === 'lock' });
+        set({ target: nearest(s.target, day, s.loop), pendingOpen: null, shortTurn: short });
+      },
+      slideTo(at) {
+        const s = get();
+        if ((s.phase !== 'browsing' && s.phase !== 'dragging') || s.view === 'drift') return;
+        const lap = s.loop ? Math.round(s.target) - dayAt(s.target, true) : 0;
+        set({ target: lap + Math.min(DAYS, Math.max(1, at)), pendingOpen: null, shortTurn: false });
       },
       toggleFav(day) {
         const { favs } = get();

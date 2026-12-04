@@ -50,10 +50,13 @@ export const rt = {
   turnFor: 0,
   sFrom: target,
   fade: 1,
-  /** Otherwise in the loop the turn follows s, offset by shift: whole turns, once eased to shiftGoal. */
+  /** Otherwise the turn follows s, offset by shift: whole turns, once eased to shiftGoal. */
   shift: 0,
   shiftGoal: 0,
-  screw: useStore.getState().loop,
+  screw: true,
+  /** The position the camera's height follows: s, except across a short turn, where it glides. */
+  hs: target,
+  hOff: 0,
 };
 
 /** How much the ornament for a day is in focus, 0 to 1, fading across a short turn. */
