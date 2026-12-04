@@ -40,4 +40,36 @@ describe('view switch', () => {
     useStore.getState().setView('lock');
     expect(useStore.getState().target).toBe(0);
   });
+
+  it('at midnight, carries whoever waits on the latest day on to the new one', () => {
+    reset('follow', 4);
+    useStore.setState({ unlocked: 4 });
+    location.search = '?day=5';
+    useStore.getState().refreshDate();
+    expect(useStore.getState().unlocked).toBe(5);
+    expect(useStore.getState().target).toBe(5);
+    // Somewhere else on the tree: left where they are.
+    reset('follow', 2);
+    useStore.setState({ unlocked: 5 });
+    location.search = '?day=6';
+    useStore.getState().refreshDate();
+    expect(useStore.getState().target).toBe(2);
+    location.search = '';
+  });
+
+  it('stars and unstars favourites, kept in order', () => {
+    useStore.setState({ favs: [] });
+    useStore.getState().toggleFav(9);
+    useStore.getState().toggleFav(3);
+    expect(useStore.getState().favs).toEqual([3, 9]);
+    useStore.getState().toggleFav(9);
+    expect(useStore.getState().favs).toEqual([3]);
+  });
+
+  it('a tap on the zoomed-out tree comes back in to that day, without opening it', () => {
+    reset('follow', 1);
+    useStore.setState({ zoomed: true });
+    useStore.getState().tapDay(1);
+    expect(useStore.getState()).toMatchObject({ zoomed: false, target: 1, pendingOpen: null });
+  });
 });

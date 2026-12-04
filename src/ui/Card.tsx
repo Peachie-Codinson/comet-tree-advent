@@ -289,6 +289,7 @@ export function Card({ day }: { day: number }) {
             </div>
           )}
 
+          <FavButton day={day} />
           <button className="close" onClick={close} aria-label="Close">
             <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
               <path d="M5 5l14 14M19 5L5 19" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -297,6 +298,30 @@ export function Card({ day }: { day: number }) {
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
+  );
+}
+
+/** A star to keep the day as a favourite, to come back to: it shows gold on the tree and the strip. */
+function FavButton({ day }: { day: number }) {
+  const fav = useStore((s) => s.favs.includes(day));
+  return (
+    <button
+      className="fav-toggle"
+      aria-pressed={fav}
+      aria-label="Favourite"
+      title={fav ? 'Favourite: tap to unstar' : 'Keep as a favourite'}
+      onClick={() => useStore.getState().toggleFav(day)}
+    >
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <path
+          d="M12 3.2l2.6 5.5 6 .8-4.4 4.1 1.1 6-5.3-2.9-5.3 2.9 1.1-6-4.4-4.1 6-.8z"
+          fill={fav ? 'currentColor' : 'none'}
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </button>
   );
 }
 

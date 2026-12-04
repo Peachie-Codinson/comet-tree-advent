@@ -28,6 +28,8 @@ const VERTEX = /* glsl */ `
   attribute vec4 aInfo;   // day, angle, opened, today
   attribute vec3 aDesign; // pattern, markable, height of the loop
   attribute float aPart;
+  attribute float aFav;
+  varying float vFav;
   uniform float uLit, uSoft, uPhi, uS, uS0, uFade, uFocus, uPop, uLoop;
   varying vec3 vN, vV, vColor, vPos;
   varying vec4 vInfo;
@@ -52,6 +54,7 @@ const VERTEX = /* glsl */ `
     vInfo = aInfo;
     vDesign = aDesign.xy;
     vPart = aPart;
+    vFav = aFav;
     vPos = position;
     vLit = litAt((instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).y);
     vFade = facing(aInfo.y + uPhi);
@@ -64,7 +67,7 @@ const FRAGMENT = /* glsl */ `
   varying vec3 vN, vV, vColor, vPos;
   varying vec4 vInfo;
   varying vec2 vDesign;
-  varying float vLit, vFade, vPart;
+  varying float vLit, vFade, vPart, vFav;
 
   const vec3 SNOW = vec3(0.86, 0.9, 1.0);
   const vec3 DARK = vec3(0.1, 0.09, 0.14);
@@ -127,6 +130,9 @@ const FRAGMENT = /* glsl */ `
     // Every other shape's mark: its glint trim and seen pieces shine a warm white.
     float shine = opened * step(3.5, vPart);
     lit = mix(lit, mix(GOLD, uWhite, 0.55) * (1.05 + 0.5 * facingAmt + 0.6 * rim), shine);
+
+    // A favourite wears a gold halo round its edge.
+    lit = mix(lit, GOLD * 1.35, smoothstep(0.25, 0.85, 1.0 - facingAmt) * 0.85 * vFav);
 
     // Locked: only the outline shows, as a hollow ring.
     float ring = smoothstep(0.42, 0.6, 1.0 - facingAmt);
@@ -222,7 +228,8 @@ export function Ornaments() {
     u.uFocus.value = 1 + (boost.focus(size.focusScale) - 1) * (1 - rt.drift);
     u.uPop.value = rt.pop;
     u.uRing.value = tuning().balance.mutedRing;
-    u.uPulse.value = 1 + 0.15 * Math.sin((rt.time * 2 * Math.PI) / motionSpec.pulseSeconds);
+    // The new day breathes brighter, so it is easy to find.
+    u.uPulse.value = 1 + 0.3 * Math.sin((rt.time * 2 * Math.PI) / motionSpec.pulseSeconds);
 
     // The swing. Frames after a pause (a card on top) count as one short step.
     const dt = Math.min(delta, 1 / 30);
@@ -310,6 +317,7 @@ function ShapeMesh({ shape, list, material, onMesh }: ShapeMeshProps) {
   const helix = useTuning((t) => t.helix);
   const opened = useStore((s) => s.opened);
   const unlocked = useStore((s) => s.unlocked);
+  const favs = useStore((s) => s.favs);
 
   const geometry = useMemo(() => {
     const model = ornamentModel(shape);
@@ -324,6 +332,7 @@ function ShapeMesh({ shape, list, material, onMesh }: ShapeMeshProps) {
     g.setAttribute('aColor', new InstancedBufferAttribute(color, 3));
     g.setAttribute('aDesign', new InstancedBufferAttribute(design, 3));
     g.setAttribute('aInfo', new InstancedBufferAttribute(new Float32Array(list.length * 4), 4));
+    g.setAttribute('aFav', new InstancedBufferAttribute(new Float32Array(list.length), 1));
     return g;
   }, [shape, list]);
   useEffect(() => () => geometry.dispose(), [geometry]);
@@ -336,6 +345,12 @@ function ShapeMesh({ shape, list, material, onMesh }: ShapeMeshProps) {
     });
     info.needsUpdate = true;
   }, [geometry, list, helix, opened, unlocked]);
+
+  useEffect(() => {
+    const fav = geometry.getAttribute('aFav') as InstancedBufferAttribute;
+    list.forEach(({ day }, i) => fav.setX(i, favs.includes(day) ? 1 : 0));
+    fav.needsUpdate = true;
+  }, [geometry, list, favs]);
 
   return (
     <instancedMesh

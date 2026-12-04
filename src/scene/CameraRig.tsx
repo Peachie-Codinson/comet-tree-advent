@@ -5,6 +5,7 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import { DAYS, motionSpec } from '../config';
 import { LOOP_DAY, wrapPos } from '../geometry/carousel';
 import { heightAt, litHeight, loopRotationFor, nearestTurn, ornamentBoost, ornamentDiameter, pointAt, radiusAt, rotationFor, stepAngle, stepHeight, tOf, verticalTan } from '../geometry/helix';
+import { gesture } from '../gesture';
 import { picker } from '../picker';
 import { prefersReducedMotion } from '../reducedMotion';
 import { isCardUp, useStore, type FlyRect } from '../store';
@@ -148,10 +149,12 @@ export function CameraRig() {
     // camera eases to day 15's height and distance and holds there while the tree turns.
     if (reduced) {
       rt.level = store.loop ? 1 : 0;
-      rt.drift = drifting ? 1 : 0;
+      rt.drift = drifting || store.zoomed ? 1 : 0;
     } else {
       easing.damp(rt, 'level', store.loop ? 1 : 0, 0.35, dt);
-      easing.damp(rt, 'drift', drifting ? 1 : 0, 0.5, dt);
+      // The whole tree in view: in drift, or pinched out; mid-pinch it follows the fingers.
+      if (gesture.pinch != null) rt.drift = gesture.pinch;
+      else easing.damp(rt, 'drift', drifting || store.zoomed ? 1 : 0, 0.5, dt);
     }
     const own = tOf(store.loop ? wrapPos(rt.s) : rt.s);
     const t = own + (tOf(LOOP_DAY) - own) * rt.level;

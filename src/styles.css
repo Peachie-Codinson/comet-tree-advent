@@ -97,7 +97,7 @@ button {
 .open-bar {
   position: fixed;
   inset-inline: 0;
-  bottom: calc(env(safe-area-inset-bottom) + 2.75rem);
+  bottom: calc(env(safe-area-inset-bottom) + 2.5rem);
   display: grid;
   justify-items: center;
   gap: 0.5rem;
@@ -116,6 +116,105 @@ button {
   font-size: 1.25rem;
   font-weight: 500;
   text-shadow: 0 0 12px var(--sky-bottom), 0 0 4px var(--sky-bottom);
+}
+
+.open-new {
+  display: inline-block;
+  margin-inline-start: 0.5rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: rgb(255 201 107 / 0.18);
+  box-shadow: inset 0 0 0 1px rgb(255 201 107 / 0.6);
+  color: var(--gold);
+  font-family: var(--text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: 0.2rem;
+  text-shadow: none;
+}
+
+.open-fav {
+  color: var(--gold);
+}
+
+/* The day strip: one dot a day, under the Open button. */
+.day-strip {
+  pointer-events: auto;
+  display: grid;
+  grid-template-columns: repeat(25, 1fr);
+  width: min(calc(100vw - 2rem), 25rem);
+  height: 1.75rem;
+  touch-action: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.day-dot {
+  position: relative;
+}
+
+.day-dot::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: 50%;
+  background: #c9d3f5;
+  box-shadow: 0 0 6px rgb(7 11 31 / 0.9);
+  transform: translate(-50%, -50%);
+  transition: transform 0.2s ease, background-color 0.2s, box-shadow 0.2s;
+}
+
+.day-dot[data-opened]::before {
+  background: #7d87ad;
+}
+
+.day-dot[data-locked]::before {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px #5b6488;
+}
+
+.day-dot[data-fav]::before {
+  background: var(--gold);
+}
+
+.day-dot[data-star]::before {
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 0;
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  background: var(--gold);
+}
+
+.day-dot[data-star][data-locked]::before {
+  background: #5b6488;
+}
+
+.day-dot[data-new]::before {
+  background: var(--spark);
+  box-shadow: 0 0 8px var(--gold);
+}
+
+.day-dot[data-here]::before {
+  transform: translate(-50%, -50%) scale(1.9);
+  box-shadow: 0 0 0 1.5px var(--spark), 0 0 10px rgb(255 201 107 / 0.7);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .day-dot[data-new]:not([data-here])::before {
+    animation: day-new 2.4s ease-in-out infinite;
+  }
+}
+
+@keyframes day-new {
+  50% {
+    transform: translate(-50%, -50%) scale(1.5);
+  }
 }
 
 .open-button {
@@ -488,6 +587,32 @@ button {
   background: rgb(7 11 31 / 0.78);
   color: var(--spark);
   cursor: pointer;
+}
+
+.fav-toggle {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 0.5rem);
+  left: calc(env(safe-area-inset-left) + 0.5rem);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(7 11 31 / 0.78);
+  color: var(--spark);
+  cursor: pointer;
+  transition: color 0.2s, transform 0.2s;
+}
+
+.fav-toggle[aria-pressed='true'] {
+  color: var(--gold);
+}
+
+.fav-toggle:active {
+  transform: scale(0.9);
 }
 
 /* Message */

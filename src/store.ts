@@ -50,11 +50,19 @@ interface State {
    * instead of winding through every day between. Drags, keys and the wheel turn day by day.
    */
   shortTurn: boolean;
+  /** Favourite days, starred on the card to come back to. */
+  favs: number[];
+  /** Pinched out (or ctrl+wheel): the whole tree in view, as in drift, but still and browsable. */
+  zoomed: boolean;
 
   move(target: number): void;
   requestOpen(day: number): void;
   /** A tap on an ornament: the centered one opens, any other comes to the center. */
   tapDay(day: number): void;
+  /** Bring a day to the front without opening it: the day strip, and taps on a zoomed-out tree. */
+  goTo(day: number): void;
+  toggleFav(day: number): void;
+  setZoomed(zoomed: boolean): void;
   beginOpen(day: number, rect: FlyRect): void;
   requestClose(): void;
   finishClose(): void;
@@ -83,6 +91,8 @@ export const useStore = create<State>()(
       view: 'follow',
       loop: false,
       shortTurn: false,
+      favs: [],
+      zoomed: false,
 
       move(target) {
         const { phase, view } = get();
@@ -97,8 +107,24 @@ export const useStore = create<State>()(
       tapDay(day) {
         const s = get();
         if (s.phase !== 'browsing' || s.view === 'drift') return;
-        if (day === centeredDay(s.target, s.loop)) s.requestOpen(day);
-        else set({ target: nearest(s.target, day, s.loop), pendingOpen: null, shortTurn: s.view === 'lock' });
+        // On the zoomed-out tree a tap picks a day and comes back in to it.
+        if (s.zoomed) {
+          set({ zoomed: false });
+          s.goTo(day);
+        } else if (day === centeredDay(s.target, s.loop)) s.requestOpen(day);
+        else s.goTo(day);
+      },
+      goTo(day) {
+        const s = get();
+        if (s.phase !== 'browsing' || s.view === 'drift' || day < 1 || day > DAYS) return;
+        set({ target: nearest(s.target, day, s.loop), pendingOpen: null, shortTurn: s.view === 'lock' });
+      },
+      toggleFav(day) {
+        const { favs } = get();
+        set({ favs: favs.includes(day) ? favs.filter((d) => d !== day) : [...favs, day].sort((a, b) => a - b) });
+      },
+      setZoomed(zoomed) {
+        if (zoomed !== get().zoomed) set({ zoomed });
       },
       beginOpen(day, rect) {
         if (get().phase !== 'browsing' || get().view === 'drift') return;
@@ -134,18 +160,23 @@ export const useStore = create<State>()(
         else set({ view, loop: true });
       },
       refreshDate() {
+        const s = get();
         const next = currentUnlocked();
-        if (next !== get().unlocked) set({ unlocked: next });
+        if (next === s.unlocked) return;
+        set({ unlocked: next });
+        // Midnight with the page open: whoever was waiting on the latest day is carried on to the new one.
+        if (next > s.unlocked && s.phase === 'browsing' && centeredDay(s.target, s.loop) === Math.max(1, s.unlocked)) s.goTo(next);
       },
     }),
     {
       name: 'comet-tree',
-      partialize: (s) => ({ opened: s.opened, lastArrival: s.lastArrival, view: s.view }),
+      partialize: (s) => ({ opened: s.opened, lastArrival: s.lastArrival, view: s.view, favs: s.favs }),
       // The view is remembered; a device that had the earlier on/off Loop switch on comes back locked.
       merge: (saved, current) => {
         const s = (saved ?? {}) as Partial<State> & { loop?: boolean };
         const view: View = s.view && VIEWS.includes(s.view) ? s.view : s.loop ? 'lock' : 'follow';
-        return { ...current, opened: s.opened ?? current.opened, lastArrival: s.lastArrival ?? current.lastArrival, view, loop: view !== 'follow' };
+        const favs = Array.isArray(s.favs) ? s.favs.filter((d) => Number.isInteger(d) && d >= 1 && d <= DAYS) : [];
+        return { ...current, opened: s.opened ?? current.opened, lastArrival: s.lastArrival ?? current.lastArrival, view, loop: view !== 'follow', favs };
       },
     },
   ),
@@ -155,8 +186,8 @@ if (import.meta.env.DEV) (window as unknown as { advent: unknown }).advent = use
 
 export const centeredDay = (target: number, loop: boolean) => dayAt(target, loop);
 
-export function describeDay(day: number, d: number, opened: number[]) {
+export function describeDay(day: number, d: number, opened: number[], favs: number[] = []) {
   const name = day === DAYS ? 'Day 25, the star' : `Day ${day}`;
   if (day > d) return `${name}, locked, opens on ${opensOn(day)}`;
-  return `${name}, unlocked${opened.includes(day) ? ', opened' : ''}`;
+  return `${name}, unlocked${opened.includes(day) ? ', opened' : day === d ? ', new' : ''}${favs.includes(day) ? ', favourite' : ''}`;
 }
