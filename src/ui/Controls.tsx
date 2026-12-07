@@ -12,7 +12,7 @@ export function OpenBar() {
   const day = useStore((s) => centeredDay(s.target, s.loop));
   const unlocked = useStore((s) => s.unlocked);
   // Drift opens nothing: the bar steps aside and leaves the tree the whole screen.
-  const hidden = useStore((s) => s.phase === 'intro' || isCardUp(s.phase) || s.view === 'drift');
+  const hidden = useStore((s) => s.phase === 'intro' || isCardUp(s.phase) || s.view === 'drift' || s.heart);
   const locked = day > unlocked;
   const fresh = useStore((s) => day === s.unlocked && !s.opened.includes(day));
   const fav = useStore((s) => s.favs.includes(day));

@@ -1,6 +1,6 @@
-import { useTexture } from '@react-three/drei';
-import { useFrame, useLoader, useThree } from '@react-three/fiber';
-import { useEffect, useMemo } from 'react';
+import { useTexture } from "@react-three/drei";
+import { useFrame, useLoader, useThree } from "@react-three/fiber";
+import { useEffect, useMemo, useRef } from "react";
 import {
   AdditiveBlending,
   BackSide,
@@ -8,22 +8,28 @@ import {
   BufferGeometry,
   Color,
   FileLoader,
+  Group,
+  Quaternion,
   LinearFilter,
   PerspectiveCamera,
   RepeatWrapping,
   ShaderMaterial,
   SRGBColorSpace,
   Vector3,
-} from 'three';
-import { palette } from '../config';
-import { tuning, useTuning } from '../tuning';
-import { Layer } from './Parallax';
-import { rt } from './runtime';
-import { VIRGO_LINES, VIRGO_STARS } from './virgo';
+} from "three";
+import { palette } from "../config";
+import { tuning, useTuning } from "../tuning";
+import { heartView, hs } from "./heart/state";
+import { Layer } from "./Parallax";
+import { rt } from "./runtime";
+import { VIRGO_LINES, VIRGO_STARS } from "./virgo";
 
 const url = (file: string) => `${import.meta.env.BASE_URL}sky/${file}`;
 const RAD = Math.PI / 180;
 const RADIUS = 90;
+const heartTurn = new Quaternion();
+/** At the heart Virgo comes down by this share of its lift, to stand behind it. */
+const HEART_LOWER = 0.8;
 
 /** Shared by every sky layer: the sky dims behind the tree, so the two never compete. */
 const shade = { uAspect: { value: 1 }, uShade: { value: 0 } };
@@ -39,7 +45,11 @@ const shadeGLSL = /* glsl */ `
 function direction(raDeg: number, decDeg: number): [number, number, number] {
   const ra = raDeg * RAD;
   const dec = decDeg * RAD;
-  return [-Math.cos(dec) * Math.sin(ra), Math.sin(dec), -Math.cos(dec) * Math.cos(ra)];
+  return [
+    -Math.cos(dec) * Math.sin(ra),
+    Math.sin(dec),
+    -Math.cos(dec) * Math.cos(ra),
+  ];
 }
 
 /** B−V color index to a tint, blue-white through orange. */
@@ -53,27 +63,45 @@ function starColor(bv: number): [number, number, number] {
     [2, 1, 0.58, 0.32],
   ];
   const x = Math.min(2, Math.max(-0.3, bv));
-  const i = Math.max(1, stops.findIndex((s) => x <= s[0]));
+  const i = Math.max(
+    1,
+    stops.findIndex((s) => x <= s[0]),
+  );
   const [a, b] = [stops[i - 1], stops[i]];
   const k = (x - a[0]) / (b[0] - a[0]);
-  return [a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k, a[3] + (b[3] - a[3]) * k];
+  return [
+    a[1] + (b[1] - a[1]) * k,
+    a[2] + (b[2] - a[2]) * k,
+    a[3] + (b[3] - a[3]) * k,
+  ];
 }
 
 /** Real stars, the Milky Way and Virgo's lines, turned so Virgo stands behind today's ornament. */
 export function Sky() {
+  const tilt = useRef<Group>(null);
+  const turn = useRef<Group>(null);
   useFrame(({ size }) => {
+    const e = heartView();
     shade.uAspect.value = size.width / size.height;
-    shade.uShade.value = tuning().balance.treeShade;
+    // At the heart the sky need not step back so far: Virgo stands behind it.
+    shade.uShade.value = tuning().balance.treeShade * (1 - 0.5 * e);
+    const { lift, dec } = tuning().sky;
+    tilt.current!.rotation.x = (lift * (1 - HEART_LOWER * e) - dec) * RAD;
+    // At the heart, the sky turns as the heart turns: they hold together.
+    heartTurn.set(...hs.turn);
+    turn.current!.quaternion.identity().slerp(heartTurn, e);
   });
-  const { ra, dec, lift } = useTuning((t) => t.sky);
+  const { ra } = useTuning((t) => t.sky);
   return (
     <Layer layer="sky">
-      {/* Bring (ra, dec) to straight ahead, then lift it. */}
-      <group rotation={[(lift - dec) * RAD, 0, 0]}>
-        <group rotation={[0, -ra * RAD, 0]}>
-          <MilkyWay />
-          <Virgo />
-          <Stars />
+      <group ref={turn}>
+        {/* Bring (ra, dec) to straight ahead, then lift it. */}
+        <group ref={tilt}>
+          <group rotation={[0, -ra * RAD, 0]}>
+            <MilkyWay />
+            <Virgo />
+            <Stars />
+          </group>
         </group>
       </group>
     </Layer>
@@ -81,7 +109,7 @@ export function Sky() {
 }
 
 function MilkyWay() {
-  const map = useTexture(url('milkyway-2k.jpg'));
+  const map = useTexture(url("milkyway-2k.jpg"));
   const amount = useTuning((t) => t.balance.milkyWay);
   const material = useMemo(() => {
     map.colorSpace = SRGBColorSpace;
@@ -129,7 +157,10 @@ function MilkyWay() {
     });
   }, [map]);
   useEffect(() => () => material.dispose(), [material]);
-  useEffect(() => void (material.uniforms.uAmount.value = amount), [material, amount]);
+  useEffect(
+    () => void (material.uniforms.uAmount.value = amount),
+    [material, amount],
+  );
   return (
     <mesh material={material} renderOrder={-4} frustumCulled={false}>
       <sphereGeometry args={[RADIUS, 48, 32]} />
@@ -143,14 +174,14 @@ interface StarFeature {
 }
 
 function Stars() {
-  const text = useLoader(FileLoader, url('stars.6.json')) as string;
+  const text = useLoader(FileLoader, url("stars.6.json")) as string;
   const dpr = useThree((s) => s.viewport.dpr);
 
   const geometry = useMemo(() => {
     // Virgo's own stars are drawn with its figure, which shrinks to fit narrow screens.
-    const features = (JSON.parse(text) as { features: StarFeature[] }).features.filter(
-      ({ geometry: g }) => !isVirgoStar(...g.coordinates),
-    );
+    const features = (
+      JSON.parse(text) as { features: StarFeature[] }
+    ).features.filter(({ geometry: g }) => !isVirgoStar(...g.coordinates));
     const pos = new Float32Array(features.length * 3);
     const color = new Float32Array(features.length * 3);
     const info = new Float32Array(features.length * 2); // magnitude, seed
@@ -161,9 +192,9 @@ function Stars() {
       info.set([properties.mag, Math.random()], i * 2);
     });
     const out = new BufferGeometry();
-    out.setAttribute('position', new BufferAttribute(pos, 3));
-    out.setAttribute('aColor', new BufferAttribute(color, 3));
-    out.setAttribute('aInfo', new BufferAttribute(info, 2));
+    out.setAttribute("position", new BufferAttribute(pos, 3));
+    out.setAttribute("aColor", new BufferAttribute(color, 3));
+    out.setAttribute("aInfo", new BufferAttribute(info, 2));
     return out;
   }, [text]);
 
@@ -174,7 +205,12 @@ function Stars() {
         depthWrite: false,
         depthTest: false,
         blending: AdditiveBlending,
-        uniforms: { ...shade, uDpr: { value: 1 }, uTime: { value: 0 }, uLevel: { value: 1 } },
+        uniforms: {
+          ...shade,
+          uDpr: { value: 1 },
+          uTime: { value: 0 },
+          uLevel: { value: 1 },
+        },
         vertexShader: /* glsl */ `
           attribute vec3 aColor;
           attribute vec2 aInfo;
@@ -209,12 +245,23 @@ function Stars() {
     material.uniforms.uTime.value = rt.time;
     material.uniforms.uLevel.value = tuning().balance.stars;
   });
-  return <points geometry={geometry} material={material} renderOrder={-3} frustumCulled={false} />;
+  return (
+    <points
+      geometry={geometry}
+      material={material}
+      renderOrder={-3}
+      frustumCulled={false}
+    />
+  );
 }
 
 const VIRGO = Object.values(VIRGO_STARS);
 const isVirgoStar = (ra: number, dec: number) =>
-  VIRGO.some((v) => Math.abs(v.dec - dec) < 0.005 && Math.abs(((v.ra - ra + 540) % 360) - 180) < 0.005);
+  VIRGO.some(
+    (v) =>
+      Math.abs(v.dec - dec) < 0.005 &&
+      Math.abs(((v.ra - ra + 540) % 360) - 180) < 0.005,
+  );
 
 const VIRGO_VERTEX = /* glsl */ `
   attribute vec2 aSky; // offset from the anchor on the tangent plane: east, north
@@ -246,14 +293,32 @@ function Virgo() {
       return [dot(v, e) / d, dot(v, n) / d] as const;
     };
     const lines = new BufferGeometry();
-    const sky = VIRGO_LINES.flatMap(([p, q]) => [...flat(VIRGO_STARS[p]), ...flat(VIRGO_STARS[q])]);
-    lines.setAttribute('aSky', new BufferAttribute(new Float32Array(sky), 2));
-    lines.setAttribute('position', new BufferAttribute(new Float32Array((sky.length / 2) * 3), 3));
+    const sky = VIRGO_LINES.flatMap(([p, q]) => [
+      ...flat(VIRGO_STARS[p]),
+      ...flat(VIRGO_STARS[q]),
+    ]);
+    lines.setAttribute("aSky", new BufferAttribute(new Float32Array(sky), 2));
+    lines.setAttribute(
+      "position",
+      new BufferAttribute(new Float32Array((sky.length / 2) * 3), 3),
+    );
     const dots = new BufferGeometry();
-    dots.setAttribute('aSky', new BufferAttribute(new Float32Array(VIRGO.flatMap((v) => flat(v))), 2));
+    dots.setAttribute(
+      "aSky",
+      new BufferAttribute(new Float32Array(VIRGO.flatMap((v) => flat(v))), 2),
+    );
     // Brightness, compressed so the faint ones still show; Spica, at magnitude 1, is 1.
-    dots.setAttribute('aBright', new BufferAttribute(new Float32Array(VIRGO.map((v) => 10 ** (-0.2 * (v.mag - 1)))), 1));
-    dots.setAttribute('position', new BufferAttribute(new Float32Array(VIRGO.length * 3), 3));
+    dots.setAttribute(
+      "aBright",
+      new BufferAttribute(
+        new Float32Array(VIRGO.map((v) => 10 ** (-0.2 * (v.mag - 1)))),
+        1,
+      ),
+    );
+    dots.setAttribute(
+      "position",
+      new BufferAttribute(new Float32Array(VIRGO.length * 3), 3),
+    );
     const points = VIRGO.map(flat);
     const extent = {
       x: Math.max(...points.map(([x]) => Math.abs(x))),
@@ -374,8 +439,18 @@ function Virgo() {
 
   return (
     <>
-      <lineSegments geometry={lines} material={lineMaterial} renderOrder={-3} frustumCulled={false} />
-      <points geometry={dots} material={dotMaterial} renderOrder={-3} frustumCulled={false} />
+      <lineSegments
+        geometry={lines}
+        material={lineMaterial}
+        renderOrder={-3}
+        frustumCulled={false}
+      />
+      <points
+        geometry={dots}
+        material={dotMaterial}
+        renderOrder={-3}
+        frustumCulled={false}
+      />
     </>
   );
 }

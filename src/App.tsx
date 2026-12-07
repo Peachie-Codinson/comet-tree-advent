@@ -2,6 +2,7 @@ import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from '
 import { isCardUp, useStore } from './store';
 import { Announcer, Credits, DayList, OpenBar } from './ui/Controls';
 import { Fallback, hasWebGL } from './ui/Fallback';
+import { HeartBar } from './ui/HeartBar';
 import { startHistory } from './ui/history';
 import { useCarouselInput } from './ui/useCarouselInput';
 import { ViewSwitch } from './ui/ViewSwitch';
@@ -47,6 +48,7 @@ export default function App() {
       </main>
       <OpenBar />
       {webgl && <ViewSwitch />}
+      {webgl && <HeartBar />}
       <DayList />
       <Announcer />
       <Credits />

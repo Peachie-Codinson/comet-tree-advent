@@ -1208,3 +1208,99 @@ button {
     background-color: var(--thumb-hover);
   }
 }
+
+/* The heart: back to the tree (top left), a hint line and a quiet open/close button (bottom). */
+.heart-bar {
+  transition: opacity 0.45s ease 0.3s;
+}
+
+.heart-bar[data-hidden] {
+  opacity: 0;
+  visibility: hidden;
+  transition-delay: 0s;
+}
+
+.heart-back,
+.heart-tools {
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 0.9rem);
+  border-radius: 999px;
+  background: rgb(20 26 58 / 0.72);
+  box-shadow: inset 0 0 0 1px #3a4160;
+}
+
+.heart-back {
+  left: calc(env(safe-area-inset-left) + 0.9rem);
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 46px;
+  padding: 0 1rem 0 0.8rem;
+  border: 0;
+  color: #c9d2f2;
+  font: 500 0.92rem var(--text);
+  cursor: pointer;
+}
+
+/* Home, rotate and open, in one pill where the tree's view switch sits. */
+.heart-tools {
+  right: calc(env(safe-area-inset-right) + 0.9rem);
+  display: flex;
+  padding: 3px;
+}
+
+.heart-tool {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: #9aa4c8;
+  cursor: pointer;
+  transition: color 0.25s ease, background-color 0.25s ease;
+}
+
+.heart-tool[aria-pressed='true'] {
+  background: rgb(255 201 107 / 0.16);
+  color: var(--gold);
+}
+
+.heart-back:hover,
+.heart-tool:hover {
+  color: var(--spark);
+}
+
+.heart-back:focus-visible,
+.heart-tool:focus-visible {
+  outline: 2px solid var(--halo);
+  outline-offset: 2px;
+}
+
+.heart-line {
+  position: fixed;
+  inset-inline: 1rem;
+  bottom: calc(env(safe-area-inset-bottom) + 3.4rem);
+  margin: 0;
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+  text-align: center;
+  color: #aeb7da;
+  font-size: 0.95rem;
+  text-shadow: 0 1px 8px rgb(7 11 31 / 0.9);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.heart-line[data-on] {
+  opacity: 1;
+}
+
+.heart-line strong {
+  color: var(--spark);
+  font: 600 1.2rem var(--display);
+}

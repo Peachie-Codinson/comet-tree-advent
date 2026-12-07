@@ -22,7 +22,7 @@ from pathlib import Path
 import numpy as np
 from scipy.optimize import minimize
 
-OUT = Path(__file__).with_name('heart.json')
+OUT = Path(__file__).resolve().parent.parent / 'src' / 'scene' / 'heart' / 'heart.json'
 DEPTH = 0.4
 # The arch's corners (where along the heart curve), kept from the version whose arch read best. Only the lower curve's
 # corner and the smaller heart's size are tuned.

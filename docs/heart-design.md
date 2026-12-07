@@ -1,7 +1,8 @@
 # The Heart: a recap for day 25
 
-Status: built as its own page, `heart/` (served at `…/heart/`), on the `heart` branch: Option B in section 1, for
-now. It isn't linked from the calendar or held back until December 25 yet. Revised 6 December 2026.
+Status: built into the calendar, on the `heart` branch: Option A in section 1, as a zoom rather than a morph. The
+standalone page at `heart/` that came before it is gone. Revised 6 December 2026. **Section 0 describes what is built;**
+sections 1 to 11 are the design as it was worked out, and where they differ, section 0 wins.
 
 On Christmas Day the calendar ends in a heart **cut like a gemstone from 24 flat panes of colored glass**, one for
 each day so far. You can turn it in your hands, look at any pane straight on, and lift it to see that day's tarot card
@@ -22,6 +23,57 @@ What the prototype tried, and what we kept:
 
 The look comes from the stained-glass head in the reference photo: deep colored glass, thin dark lead, light coming
 through from behind.
+
+---
+
+## 0. As built
+
+**Getting there.** On December 25 the star opens into the heart instead of a card: tap the centered star, press Open
+on it, or follow a `#/heart` (or `#/day/25`) link. The camera glides in to the star (1.9 s, easing in and out) while
+the tree leans its top in toward you (up to 0.32 rad about its base, done by the swap), fades, and the star
+flares until it fills the screen. Under the flare the heart takes the star's place,
+**closed, at home**: facing you, upright, with Virgo lowered to stand behind it. The flare dies away around it. Past
+halfway the tree isn't drawn at all, which also spares the glass from drawing it again behind every pane. No
+loading screen: the heart's code is a small chunk and its cards load as they're shown.
+
+**The sky holds still against the heart.** Turning the heart, by hand or by Rotate, turns the sky with it.
+
+**Back to the tree.** The Tree button (top left), Escape, the back gesture (the heart is `#/heart` in the history), or
+pinching in (scrolling down) on a closed heart. The camera pulls back, the heart shrinks into the star, the tree
+fades back in.
+
+**The tools** (top right, where the view switch sits on the tree):
+- **Home** turns the heart back to face you.
+- **Rotate** goes home, then turns slowly round by itself (40 s a turn), open or closed, like the tree in drift.
+  While it rotates, nothing on it can be tapped or dragged; opening and closing still work.
+- **See everything** opens and closes the heart.
+
+Otherwise the heart stays where you leave it: drag to turn it, and it coasts to a stop.
+
+**Opening and closing.** Spread two fingers to open, pinch to close; the panes follow the fingers, and a third of the
+way commits. On a computer, scroll up (or pinch a trackpad) to open and down to close; the wheel waits for a pause
+between steps, so a trackpad's momentum doesn't close the heart and leave it in one go. Keys `+` and `-`. The panes
+float out and back in 0.75 s, starting and landing gently. The hint reads *Scroll up to see everything* (*Pinch out to
+see everything* on a phone); open, *Choose a memory to revisit, or the light at the center*.
+
+**Cards.** Tap a pane, open or closed: it turns square to you and lifts, its card showing through clear glass. Tap it
+again: the card leaves the pane and flies out exactly as from an ornament (the same card, flip and message), and
+comes back to the pane when it's closed. The light at the center is a star, warm white like the tree's: a bright core and four short rays
+(fainter diagonals between) in a soft yellow glow, kept gentle, with a faint heartbeat. Closed, it is drawn over the
+glass to shine through it; open, it is drawn among the cards, so a card in front hides it, and its glow is softer; the
+two cross-fade as the heart opens. While a day is focused it dims to a third. It opens day 25's card, the letter. The
+arrow keys step through the panes and Enter opens one.
+
+**Look.** Panes seen from inside (the far side) are dimmed to 68%, the glass has only soft glints, and the backs of
+the cards are dark, so the near side leads. The heartstrings run from face to face, a dim thread when closed and a
+soft glow when open; the lines from the light to every pane are gone.
+
+**Code.** `src/scene/heart/`: `model.ts` builds the panes, cards, light and heartstrings (plain three.js), with each
+pane's color, its card's fit and the heartstrings' pairs written out as constants; `Heart.tsx` places it on the
+star, moves the camera, and takes the input while the heart is in front; `state.ts` holds the per-frame values the
+camera, star, sky and bloom read. `src/scene/treeFade.ts` lets the tree's materials fade. `heart.json` comes from
+`scripts/make_heart_gem.py`. The calendar draws without tone mapping, so the glass and cards apply the ACES curve in
+their own shaders, and the bloom keeps to the brightest light while the heart is in front.
 
 ---
 
@@ -101,7 +153,7 @@ seems worth it, the heart's code is already self-contained.
 
 ### 2.2 Made once, offline
 
-Generating the heart is a one-time step. `heart/make_heart_gem.py` (Python with numpy and scipy; it runs in a
+Generating the heart is a one-time step. `scripts/make_heart_gem.py` (Python with numpy and scipy; it runs in a
 few seconds) writes `heart.json`. That file holds each day's polygon, normal and centroid, plus the node's position.
 The site only reads it and never computes the shape. Fixed seeds make it come out the same every time.
 

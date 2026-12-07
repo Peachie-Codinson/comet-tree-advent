@@ -1,16 +1,17 @@
 import { useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useMemo } from 'react';
-import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, ShaderMaterial, Vector3 } from 'three';
+import { useEffect, useMemo, useRef } from 'react';
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, Group, ShaderMaterial, Vector3 } from 'three';
 import { DAYS, motionSpec, palette } from '../config';
 import { useStore } from '../store';
 import { useTuning } from '../tuning';
 import { billboardVertex } from './glsl';
+import { flash, heartView, leanOf, starAt, SWAP } from './heart/state';
 import { focusOf, rt } from './runtime';
 
 const BURST = 90;
 
 const HEAD_FRAGMENT = /* glsl */ `
-  uniform float uFlare, uPulse, uOpened, uTime;
+  uniform float uFlare, uPulse, uOpened, uTime, uFade;
   uniform vec3 uCore, uHalo, uEmber;
   varying vec2 vP;
   float ray(vec2 p, float wide, float length_) {
@@ -29,7 +30,7 @@ const HEAD_FRAGMENT = /* glsl */ `
     float halo = exp(-d * 9.0) * 0.6 + exp(-d * 3.6) * 0.1;
     float shimmer = 1.0 + 0.06 * sin(uTime * 2.7 + atan(vP.y, vP.x) * 6.0);
     vec3 flare = uCore * (core * (1.0 - hole) + rays * 0.75) + uHalo * halo * shimmer;
-    gl_FragColor = vec4(mix(ember, flare * uPulse, uFlare) * cut, 1.0);
+    gl_FragColor = vec4(mix(ember, flare * uPulse, uFlare) * cut * uFade, 1.0);
   }`;
 
 /** The star, the comet's head: a dim ember until December 25, then a yellow-white core, a golden halo and a burst. */
@@ -47,6 +48,7 @@ export function CometHead() {
       uPulse: { value: 1 },
       uOpened: { value: 0 },
       uTime: { value: 0 },
+      uFade: { value: 1 },
       uCore: { value: new Color(palette.starCore) },
       uHalo: { value: new Color(palette.starHalo) },
       uEmber: { value: new Color(palette.starEmber) },
@@ -132,21 +134,31 @@ export function CometHead() {
     [burstGeometry, burstMaterial],
   );
 
+  const group = useRef<Group>(null);
   useFrame(({ camera }) => {
     const near = focusOf(DAYS, useStore.getState().loop);
-    uniforms.uScale.value = 2.4 * (1 + 0.25 * near + 0.15 * near * rt.pop);
+    // Going in to the heart, the star flares until it fills the screen, and is gone at the swap.
+    const e = heartView();
+    const f = flash(e);
+    group.current!.visible = e < 0.999;
+    // The star leans in with the tree.
+    group.current!.position.set(...starAt(H, leanOf(e)));
+    uniforms.uScale.value = 2.4 * (1 + 0.25 * near + 0.15 * near * rt.pop) * (1 + 7 * f * f);
     uniforms.uFlare.value = rt.flare;
+    // Past the swap only the flare is left, dying away around the heart.
+    const fade = e < SWAP ? 1 + 1.5 * f : 2.5 * f;
+    uniforms.uFade.value = fade;
     uniforms.uTime.value = rt.time;
     uniforms.uOpened.value = opened ? 1 : 0;
     uniforms.uPulse.value = opened ? 0.82 : 1 + 0.15 * Math.sin((rt.time * 2 * Math.PI) / motionSpec.pulseSeconds);
     const b = burstMaterial.uniforms;
     b.uBurst.value = rt.burst;
-    b.uFlare.value = rt.flare;
+    b.uFlare.value = rt.flare * (1 - f);
     b.uPx.value = height * dpr * 0.5 * camera.projectionMatrix.elements[5];
   });
 
   return (
-    <group position={[0, H, 0]}>
+    <group ref={group} position={[0, H, 0]}>
       <mesh material={material} renderOrder={5} frustumCulled={false}>
         <planeGeometry args={[2, 2]} />
       </mesh>

@@ -28,7 +28,7 @@ export function useCarouselInput() {
         return undefined;
       }
       if (first) {
-        if (store.phase !== 'browsing' || store.view === 'drift') {
+        if (store.phase !== 'browsing' || store.view === 'drift' || store.heart) {
           cancel();
           return undefined;
         }
@@ -51,7 +51,7 @@ export function useCarouselInput() {
   // A tap is an ordinary click: filterTaps swallows the click that follows a drag.
   function onClick(e: MouseEvent) {
     const store = useStore.getState();
-    const day = store.phase === 'browsing' && store.view !== 'drift' ? picker.at?.(e.clientX, e.clientY) : null;
+    const day = store.phase === 'browsing' && store.view !== 'drift' && !store.heart ? picker.at?.(e.clientX, e.clientY) : null;
     if (!day) return;
     if (day === centeredDay(store.target, store.loop) && day <= store.unlocked) enableTilt();
     store.tapDay(day);
@@ -64,8 +64,8 @@ export function useCarouselInput() {
       !!(e.target as Element).closest?.('input, textarea, select, [contenteditable], [data-own-input]');
 
     function onKey(e: KeyboardEvent) {
-      const { phase, target, unlocked, loop, requestOpen } = useStore.getState();
-      if (phase !== 'browsing' || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || ownsInput(e)) return;
+      const { phase, target, unlocked, loop, requestOpen, heart } = useStore.getState();
+      if (phase !== 'browsing' || heart || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || ownsInput(e)) return;
       const here = centeredDay(target, loop);
       // In loop mode the steps count from the position itself, which runs on past 25.
       const at = loop ? Math.round(target) : here;
@@ -107,8 +107,9 @@ export function useCarouselInput() {
     let idle = 0;
     let zoomBy = 0;
     function onWheel(e: WheelEvent) {
-      const { phase, target, loop, view } = useStore.getState();
-      if (phase !== 'browsing' || ownsInput(e)) return;
+      const { phase, target, loop, view, heart } = useStore.getState();
+      // The heart has the wheel to itself.
+      if (phase !== 'browsing' || heart || ownsInput(e)) return;
       e.preventDefault();
       // A trackpad pinch arrives as ctrl+wheel: pinching in pulls back to the whole tree.
       if (e.ctrlKey) {
@@ -139,7 +140,8 @@ export function useCarouselInput() {
       if (e.pointerType !== 'mouse' || e.buttons) return;
       const stage = (e.target as Element).closest?.<HTMLElement>('.stage');
       if (!stage) return;
-      const { phase, target, unlocked, loop, view } = useStore.getState();
+      const { phase, target, unlocked, loop, view, heart } = useStore.getState();
+      if (heart) return;
       const day = phase === 'browsing' && view !== 'drift' ? picker.at?.(e.clientX, e.clientY) : null;
       const clickable = day && (day !== centeredDay(target, loop) || day <= unlocked);
       stage.style.cursor = clickable ? 'pointer' : '';
@@ -150,7 +152,7 @@ export function useCarouselInput() {
     const spread = (t: TouchList) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
     function onTouchStart(e: TouchEvent) {
       const store = useStore.getState();
-      if (e.touches.length !== 2 || store.view === 'drift' || !(e.target as Element).closest?.('.stage')) return;
+      if (e.touches.length !== 2 || store.view === 'drift' || store.heart || !(e.target as Element).closest?.('.stage')) return;
       if (store.phase !== 'browsing' && store.phase !== 'dragging') return;
       // The first finger may have started a drag: put the tree back on a whole day.
       if (store.phase === 'dragging') {

@@ -41,7 +41,7 @@ function Icon({ view }: { view: View }) {
  */
 export function ViewSwitch() {
   const view = useStore((s) => s.view);
-  const hidden = useStore((s) => s.phase === 'intro' || isCardUp(s.phase));
+  const hidden = useStore((s) => s.phase === 'intro' || isCardUp(s.phase) || s.heart);
   const at = VIEWS.indexOf(view);
   const track = useRef<HTMLDivElement>(null);
   const slots = useRef<(HTMLButtonElement | null)[]>([]);

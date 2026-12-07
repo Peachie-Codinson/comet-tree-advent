@@ -12,7 +12,5 @@ export default defineConfig({
   plugins: [contentPlugin(), react()],
   build: {
     chunkSizeWarningLimit: 1500,
-    // Two pages: the calendar, and the day-25 heart on its own at heart/ (for now).
-    rollupOptions: { input: { main: 'index.html', heart: 'heart/index.html' } },
   },
 });

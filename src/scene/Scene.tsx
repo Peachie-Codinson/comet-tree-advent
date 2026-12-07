@@ -2,17 +2,21 @@ import { PerformanceMonitor } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing';
 import type { BloomEffect } from 'postprocessing';
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Group, HalfFloatType } from 'three';
 import { isCardUp, useStore } from '../store';
 import { useTuning } from '../tuning';
 import { CameraRig } from './CameraRig';
 import { CometHead } from './CometHead';
+import { heartView, leanOf, SWAP } from './heart/state';
 import { Garland } from './Garland';
 import { Ornaments } from './Ornaments';
 import { Dust, Haze } from './Parallax';
 import { rt } from './runtime';
+import { fadeAll, treeFade } from './treeFade';
 import { Sky } from './Sky';
+
+const Heart = lazy(() => import('./heart/Heart'));
 
 const DPR_STEPS = [2, 1.5, 1];
 const IDLE_FRAME_MS = 100;
@@ -21,6 +25,16 @@ export default function Scene() {
   const phase = useStore((s) => s.phase);
   const [quality, setQuality] = useState(0);
   const [hidden, setHidden] = useState(document.hidden);
+  // The heart is built the first time it is wanted, and kept.
+  const wantHeart = useStore((s) => s.heart);
+  const [heart, setHeart] = useState(wantHeart);
+  if (wantHeart && !heart) setHeart(true);
+  useEffect(() => {
+    useStore.setState({ canHeart: true });
+    return () => {
+      useStore.setState({ canHeart: false, heart: false });
+    };
+  }, []);
 
   useEffect(() => {
     const update = () => setHidden(document.hidden);
@@ -56,6 +70,11 @@ export default function Scene() {
       <Haze />
       <Tree />
       <CometHead />
+      {heart && (
+        <Suspense fallback={null}>
+          <Heart />
+        </Suspense>
+      )}
       <Dust />
       <Effects half={quality > 0} />
       {resting && !hidden && <SlowFrames />}
@@ -69,7 +88,17 @@ export default function Scene() {
 function Tree() {
   const group = useRef<Group>(null);
   useFrame(() => {
-    group.current!.rotation.y = rt.phi;
+    const g = group.current!;
+    g.rotation.y = rt.phi;
+    // Leaning in toward the camera, about the base, on the way to the heart.
+    g.rotation.x = leanOf(heartView());
+    // Going in to the heart, the tree fades as the star flares, and is gone (not drawn at all) past the swap.
+    const e = heartView();
+    // Done once, at the start (skipped once done), so nothing recompiles on the way in.
+    fadeAll(g);
+    const x = Math.min(1, Math.max(0, (e - 0.08) / (SWAP - 0.08)));
+    treeFade.value = 1 - x * x * (3 - 2 * x);
+    g.visible = treeFade.value > 0.001;
   });
   return (
     <group ref={group}>
@@ -110,8 +139,12 @@ function Effects({ half }: { half: boolean }) {
 
   useFrame((_, dt) => {
     if (!ref.current) return;
-    const goal = cardUp ? bloom.intensity * 0.35 : bloom.intensity;
+    // At the heart the glow keeps to the brightest light, so the glass keeps its color.
+    const e = heartView();
+    const full = bloom.intensity * (1 - 0.7 * e);
+    const goal = cardUp ? full * 0.35 : full;
     ref.current.intensity += (goal - ref.current.intensity) * (1 - Math.exp(-Math.min(dt, 0.1) * 8));
+    ref.current.luminanceMaterial.threshold = bloom.threshold + (0.85 - bloom.threshold) * e;
   });
 
   return (

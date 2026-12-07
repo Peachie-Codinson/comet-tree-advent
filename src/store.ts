@@ -55,6 +55,21 @@ interface State {
   favs: number[];
   /** Pinched out (or ctrl+wheel): the whole tree in view, as in drift, but still and browsable. */
   zoomed: boolean;
+  /**
+   * In at the heart: the star, opened on December 25, is a heart of 24 glass panes, one per day.
+   * The tree stays where it was, behind and below.
+   */
+  heart: boolean;
+  /** The heart opened, every pane floated out with its day's card showing. */
+  heartOpen: boolean;
+  /** The pane turned to the front, its card showing through clear glass. Tapped again, it opens. */
+  heartFocus: number | null;
+  /** Rotate, at the heart: home, then turning slowly by itself. Nothing on it can be touched meanwhile. */
+  heartSpin: boolean;
+  /** Bumped by the Home button: the heart turns back to face you. */
+  heartHomeAt: number;
+  /** The 3D scene is up, so the star can open into the heart. Without it, the star opens its card. */
+  canHeart: boolean;
 
   move(target: number): void;
   requestOpen(day: number): void;
@@ -69,6 +84,14 @@ interface State {
   slideTo(s: number): void;
   toggleFav(day: number): void;
   setZoomed(zoomed: boolean): void;
+  enterHeart(): void;
+  leaveHeart(): void;
+  setHeartOpen(open: boolean): void;
+  focusHeart(day: number | null): void;
+  setHeartSpin(on: boolean): void;
+  heartHome(): void;
+  /** Open a day's card from the heart, flying out of its pane. */
+  openCard(day: number, rect: FlyRect): void;
   beginOpen(day: number, rect: FlyRect): void;
   requestClose(): void;
   finishClose(): void;
@@ -99,20 +122,26 @@ export const useStore = create<State>()(
       shortTurn: false,
       favs: [],
       zoomed: false,
+      heart: false,
+      heartOpen: false,
+      heartFocus: null,
+      heartSpin: false,
+      heartHomeAt: 0,
+      canHeart: false,
 
       move(target) {
         const { phase, view } = get();
-        if (view === 'drift') return; // the tree turns by itself
+        if (view === 'drift' || get().heart) return; // the tree turns by itself, or the heart is in front
         if (phase === 'browsing' || phase === 'dragging') set({ target, pendingOpen: null, shortTurn: false });
       },
       requestOpen(day) {
         const s = get();
-        if (s.phase !== 'browsing' || s.view === 'drift' || day < 1 || day > DAYS) return;
+        if (s.phase !== 'browsing' || s.view === 'drift' || s.heart || day < 1 || day > DAYS) return;
         set({ target: nearest(s.target, day, s.loop), pendingOpen: day <= s.unlocked ? day : null, shortTurn: s.view === 'lock' });
       },
       tapDay(day) {
         const s = get();
-        if (s.phase !== 'browsing' || s.view === 'drift') return;
+        if (s.phase !== 'browsing' || s.view === 'drift' || s.heart) return;
         // On the zoomed-out tree a tap picks a day and comes back in to it.
         if (s.zoomed) {
           set({ zoomed: false });
@@ -122,12 +151,12 @@ export const useStore = create<State>()(
       },
       goTo(day, short = get().view === 'lock') {
         const s = get();
-        if (s.phase !== 'browsing' || s.view === 'drift' || day < 1 || day > DAYS) return;
+        if (s.phase !== 'browsing' || s.view === 'drift' || s.heart || day < 1 || day > DAYS) return;
         set({ target: nearest(s.target, day, s.loop), pendingOpen: null, shortTurn: short });
       },
       slideTo(at) {
         const s = get();
-        if ((s.phase !== 'browsing' && s.phase !== 'dragging') || s.view === 'drift') return;
+        if ((s.phase !== 'browsing' && s.phase !== 'dragging') || s.view === 'drift' || s.heart) return;
         const lap = s.loop ? Math.round(s.target) - dayAt(s.target, true) : 0;
         set({ target: lap + Math.min(DAYS, Math.max(1, at)), pendingOpen: null, shortTurn: false });
       },
@@ -138,8 +167,39 @@ export const useStore = create<State>()(
       setZoomed(zoomed) {
         if (zoomed !== get().zoomed) set({ zoomed });
       },
+      enterHeart() {
+        const s = get();
+        if (s.heart || !s.canHeart || s.unlocked < DAYS || s.view === 'drift') return;
+        set({ heart: true, heartOpen: false, heartFocus: null, heartSpin: false, pendingOpen: null, zoomed: false });
+      },
+      leaveHeart() {
+        if (get().heart) set({ heart: false, heartOpen: false, heartFocus: null, heartSpin: false });
+      },
+      setHeartOpen(open) {
+        if (get().heart && open !== get().heartOpen) set({ heartOpen: open, heartFocus: null });
+      },
+      focusHeart(day) {
+        if (get().heart && !get().heartSpin && day !== get().heartFocus) set({ heartFocus: day });
+      },
+      setHeartSpin(on) {
+        if (get().heart && on !== get().heartSpin) set({ heartSpin: on, heartFocus: null });
+      },
+      heartHome() {
+        if (get().heart) set({ heartSpin: false, heartFocus: null, heartHomeAt: get().heartHomeAt + 1 });
+      },
+      openCard(day, rect) {
+        const s = get();
+        if (!s.heart || s.heartSpin || s.phase !== 'browsing' || day > s.unlocked) return;
+        set({ phase: 'opening', openDay: day, closeQueued: false, flyRect: rect });
+      },
       beginOpen(day, rect) {
         if (get().phase !== 'browsing' || get().view === 'drift') return;
+        // The star opens into the heart instead of a card.
+        if (day === DAYS && get().canHeart) {
+          set({ pendingOpen: null });
+          get().enterHeart();
+          return;
+        }
         const s = get();
         const target = nearest(s.target, day, s.loop);
         set({ phase: 'opening', openDay: day, pendingOpen: null, closeQueued: false, flyRect: rect, target, shortTurn: s.shortTurn || (s.view === 'lock' && target !== s.target) });
@@ -177,7 +237,7 @@ export const useStore = create<State>()(
         if (next === s.unlocked) return;
         set({ unlocked: next });
         // Midnight with the page open: whoever was waiting on the latest day is carried on to the new one.
-        if (next > s.unlocked && s.phase === 'browsing' && centeredDay(s.target, s.loop) === Math.max(1, s.unlocked)) s.goTo(next);
+        if (next > s.unlocked && s.phase === 'browsing' && !s.heart && centeredDay(s.target, s.loop) === Math.max(1, s.unlocked)) s.goTo(next);
       },
     }),
     {

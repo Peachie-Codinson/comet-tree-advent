@@ -55,7 +55,7 @@ export function CameraRig() {
   useEffect(
     () =>
       useStore.subscribe((now, before) => {
-        if (now.phase === 'closing' && before.phase !== 'closing' && now.openDay) {
+        if (now.phase === 'closing' && before.phase !== 'closing' && now.openDay && !now.heart) {
           useStore.setState({ flyRect: project(now.openDay, camera, size) });
         }
       }),
