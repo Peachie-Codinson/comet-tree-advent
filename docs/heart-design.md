@@ -204,8 +204,12 @@ The tree's rule carries over: **the first tap turns to the day, and a tap on the
    gap it leaves. That day's tarot card appears just behind it, **centered on the pane** (on its area centroid, so the
    margins are shared out evenly) and **zoomed** to 1.2 times the largest card that fits there, so only the
    card's corners are trimmed and its title shows. (1.55 filled the pane but clipped titles.) Past the card's edges there is
-   no card at all: the pane is see-through glass in its own tint there. The glass turns clear and smooth, keeping half
+   no card at all: the pane is see-through glass in its own tint there. The glass turns clear and smooth, keeping 30% of
    its tint, so the card reads sharply through it.
+   - **Seen from behind,** as half the cards are when the heart is open, a card shows the same picture as if through
+     its pane's colored glass: 35% picture, the rest the pane's color, softened a little. The open heart gets a bright
+     near side and a deep far side from a single pane. (A real second pane behind the card was tried: its outline
+     showed as a second layer, and since three.js glass can't see through other glass, the far side went opaque.)
    - The card is drawn opaque, with its margin cut away rather than faded: the glass refracts only opaque things
      behind it, so a see-through card would vanish behind the pane.
    - The faces that narrow to the heart's point (days 7, 8, 17 and 18) would clip the bottom of a centered card,

@@ -21,6 +21,11 @@ const CARD_ASPECT = 527 / 300;
 // by this share of the card's height.
 const CARD_RAISE = { 7: 0.1, 8: 0.1, 17: 0.1, 18: 0.1 };
 const CARD_ZOOM = 1.2; // the card is grown this much past the largest that fits: its corners are trimmed, its middle fills the pane
+// How much of its color a pane keeps when it lifts to show a card: little, so the card reads clearly from the front.
+const FRONT_TINT = 0.3;
+// Seen from behind, a card shows the same picture as if through its pane's colored glass: this much of the picture
+// shows, the rest is the pane's color, softened a little. The near side of the open heart reads bright, the far side deep.
+const BACK_SHOW = 0.35;
 const LIFT = 0.12; // how far a focused pane comes forward
 const GROW = 0.1; // and how much larger it gets, to cover the gap it leaves
 const OPEN_S = 0.6; // seconds to open or close
@@ -127,15 +132,24 @@ function fitCard(P) {
  * The card: its art inside the card, and nothing past its edges, so the lifted pane in front shows through there as
  * clear glass in its own tint. (It stays opaque, not blended: the glass only refracts opaque things behind it.)
  */
-function cardMaterial() {
+function cardMaterial(tint) {
   const m = new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide });
   m.onBeforeCompile = (sh) => {
-    sh.fragmentShader = sh.fragmentShader.replace(
+    sh.uniforms.uTint = { value: tint };
+    sh.fragmentShader = `uniform vec3 uTint;
+` + sh.fragmentShader.replace(
       '#include <map_fragment>',
       `#ifdef USE_MAP
          vec2 e = step(vec2(0.0), vMapUv) * step(vMapUv, vec2(1.0));
          vec4 texel = texture2D(map, clamp(vMapUv, 0.0, 1.0));
          if (texel.a * e.x * e.y < 0.5) discard; // past the card's edges, and its rounded corners
+         if (!gl_FrontFacing) {
+           // From behind: the same picture, softened, mostly the pane's color.
+           vec2 uv = clamp(vMapUv, 0.0, 1.0), o = vec2(0.006, 0.0035);
+           vec3 soft = (texel.rgb + texture2D(map, uv + o).rgb + texture2D(map, uv - o).rgb
+                      + texture2D(map, uv + vec2(o.x, -o.y)).rgb + texture2D(map, uv - vec2(o.x, -o.y)).rgb) / 5.0;
+           texel.rgb = mix(uTint, soft, ${BACK_SHOW.toFixed(3)});
+         }
          diffuseColor.rgb *= texel.rgb;
        #endif`,
     );
@@ -143,6 +157,7 @@ function cardMaterial() {
   return m;
 }
 // ---------- glass ----------
+/** A pane of glass for day d. When lifted it moves out by LIFT, grows by GROW, and keeps FRONT_TINT of its color. */
 function glassMaterial(d) {
   const m = new THREE.MeshPhysicalMaterial({
     vertexColors: true,
@@ -156,7 +171,7 @@ function glassMaterial(d) {
     clearcoatRoughness: 0.2,
     side: THREE.DoubleSide,
   });
-  m.userData.u = { uLift: { value: 0 }, uDim: { value: 1 }, uDayN: { value: d.n }, uDayC: { value: d.c }, uGrow: { value: GROW }, uLiftBy: { value: LIFT } };
+  m.userData.u = { uLift: { value: 0 }, uDim: { value: 1 }, uDayN: { value: d.n }, uDayC: { value: d.c }, uGrow: { value: GROW }, uLiftBy: { value: LIFT }, uTint: { value: FRONT_TINT } };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, m.userData.u);
     sh.vertexShader = sh.vertexShader
@@ -177,7 +192,7 @@ function glassMaterial(d) {
       .replace(
         '#include <common>',
         `#include <common>
-         uniform float uLift, uDim; varying float vMid; varying vec3 vLocal;
+         uniform float uLift, uDim, uTint; varying float vMid; varying vec3 vLocal;
          float hsh(vec3 p){ return fract(sin(dot(p, vec3(127.1,311.7,74.7)))*43758.5453); }
          float vnoise(vec3 p){
            vec3 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
@@ -185,7 +200,7 @@ function glassMaterial(d) {
                       mix(mix(hsh(i+vec3(0,0,1)),hsh(i+vec3(1,0,1)),f.x),mix(hsh(i+vec3(0,1,1)),hsh(i+vec3(1,1,1)),f.x),f.y),f.z);
          }`,
       )
-      .replace('#include <color_fragment>', 'diffuseColor.rgb *= mix(vColor.rgb, mix(vec3(1.0), vColor.rgb, 0.5), uLift);')
+      .replace('#include <color_fragment>', 'diffuseColor.rgb *= mix(vColor.rgb, mix(vec3(1.0), vColor.rgb, uTint), uLift);')
       .replace(
         '#include <normal_fragment_maps>',
         `#include <normal_fragment_maps>
@@ -311,7 +326,7 @@ const patches = days.map((d) => {
   cgeo.setAttribute('position', new THREE.Float32BufferAttribute(cpos, 3));
   cgeo.setAttribute('uv', new THREE.Float32BufferAttribute(cuv, 2));
   cgeo.setIndex(cidx);
-  const cardMesh = new THREE.Mesh(cgeo, cardMaterial());
+  const cardMesh = new THREE.Mesh(cgeo, cardMaterial(colorOf[d.day - 1]));
   cardMesh.visible = false;
   g.add(cardMesh);
   return { d, g, mesh, cardMesh, out, cardUp, lift: 0, liftTo: 0, card: null };
