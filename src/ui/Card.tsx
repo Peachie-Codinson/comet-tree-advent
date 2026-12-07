@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState, type PointerEvent, type RefObject
 import { flushSync } from 'react-dom';
 import cardBack from '../../content/card-back.webp';
 import { CARD_ASPECT, DAYS, motionSpec } from '../config';
-import { getDay } from '../content';
+import { cardFor } from '../content';
 import { prefersReducedMotion } from '../reducedMotion';
 import { hs } from '../scene/heart/state';
 import { useStore } from '../store';
@@ -65,7 +65,8 @@ export function Card({ day }: { day: number }) {
   const [flat, setFlat] = useState(false);
   const flatRef = useRef(false);
   const panel = useRef<HTMLDivElement>(null);
-  const data = getDay(day);
+  const real = useStore((s) => s.heartTime);
+  const data = cardFor(day, real);
 
   const x = useMotionValue(0);
   const y = useMotionValue(0);
@@ -365,7 +366,8 @@ function Panel({ ref, day, width, height, opacity, shown, onSwipe }: PanelProps)
   const pull = useMotionValue(0);
   const pullUp = useTransform(pull, (v) => -v);
   // Parsed once: the panel re-renders on every phase change, and Markdown is the costly part.
-  const message = useMemo(() => <Message day={getDay(day)} />, [day]);
+  const real = useStore((s) => s.heartTime);
+  const message = useMemo(() => <Message day={cardFor(day, real)} />, [day, real]);
 
   const measure = () => {
     const el = scroller.current;

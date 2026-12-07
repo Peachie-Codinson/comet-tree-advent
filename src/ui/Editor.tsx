@@ -14,7 +14,7 @@ const raw = import.meta.glob<string>(['../../content/days/*.md', '../../content/
 });
 const split = fm as unknown as (text: string) => { attributes: unknown; body: string };
 
-/** "template" or "1" to "25". */
+/** "template" or "1" to "26" (26: the star's real message). */
 type Source = string;
 const fileOf = (source: Source) =>
   source === 'template' ? 'content/TEMPLATE.md' : `content/days/${source.padStart(2, '0')}.md`;
@@ -38,7 +38,7 @@ function render(text: string, source: Source): { day?: Day; problems: string[] }
     const problems = bodyProblems(file.body, hasMedia).map((p) => `${name}: ${p}`);
     const url = artUrl(file.art);
     if (!url) problems.unshift(`${name}: "art" points to content/${file.art}, which is not an image in content/art/`);
-    const n = source === 'template' ? 0 : Number(source);
+    const n = source === 'template' ? 0 : Math.min(DAYS, Number(source)); // 26.md previews as the star
     return { day: { ...file, day: n, artUrl: url ?? '', color: accentFor(Math.max(1, n), file.accent) }, problems };
   } catch (e) {
     return { problems: [(e as Error).message.split('\n')[0]] };
@@ -95,9 +95,9 @@ export default function Editor({ onClose }: { onClose(): void }) {
           <label htmlFor={pickId}>File</label>
           <select id={pickId} value={source} onChange={(e) => pick(e.currentTarget.value)}>
             <option value="template">TEMPLATE.md</option>
-            {Array.from({ length: DAYS }, (_, i) => (
+            {Array.from({ length: DAYS + 1 }, (_, i) => (
               <option key={i} value={String(i + 1)}>
-                days/{String(i + 1).padStart(2, '0')}.md
+                days/{String(i + 1).padStart(2, '0')}.md{i === DAYS ? ' (the real day 25)' : ''}
               </option>
             ))}
           </select>

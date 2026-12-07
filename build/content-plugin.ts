@@ -41,7 +41,8 @@ export function contentPlugin(): Plugin {
     buildStart() {
       if (!building) return; // in dev, the error overlay reports the file you touched
       const problems: string[] = [];
-      const days = Array.from({ length: 25 }, (_, i) => `content/days/${String(i + 1).padStart(2, '0')}.md`);
+      // 26.md is the real message behind the star; 25.md is what it shows until the real day.
+      const days = Array.from({ length: 26 }, (_, i) => `content/days/${String(i + 1).padStart(2, '0')}.md`);
       for (const name of [...days, 'content/TEMPLATE.md']) {
         const file = path.join(root, name);
         try {

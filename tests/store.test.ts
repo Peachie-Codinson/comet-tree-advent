@@ -89,3 +89,28 @@ describe('view switch', () => {
     expect(useStore.getState().target).toBe(75); // the strip ends at the star
   });
 });
+
+describe('heart on the real day', () => {
+  const rect = { x: 0, y: 0, size: 20 };
+  beforeEach(() => {
+    reset('follow', 25);
+    useStore.setState({ canHeart: true, heart: false, phase: 'browsing', openDay: null });
+  });
+
+  it('with only the phone set forward, the star opens its card', () => {
+    useStore.setState({ heartTime: false });
+    useStore.getState().beginOpen(25, rect);
+    expect(useStore.getState().heart).toBe(false);
+    expect(useStore.getState().phase).toBe('opening');
+    expect(useStore.getState().openDay).toBe(25);
+    useStore.setState({ phase: 'browsing', openDay: null });
+    useStore.getState().enterHeart();
+    expect(useStore.getState().heart).toBe(false);
+  });
+
+  it('on the real day, the star opens the heart', () => {
+    useStore.setState({ heartTime: true });
+    useStore.getState().beginOpen(25, rect);
+    expect(useStore.getState().heart).toBe(true);
+  });
+});

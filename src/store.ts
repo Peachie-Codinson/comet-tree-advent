@@ -70,6 +70,8 @@ interface State {
   heartHomeAt: number;
   /** The 3D scene is up, so the star can open into the heart. Without it, the star opens its card. */
   canHeart: boolean;
+  /** The real December 25 has come where the viewer is (see heartTime.ts), not just the phone's date. */
+  heartTime: boolean;
 
   move(target: number): void;
   requestOpen(day: number): void;
@@ -128,6 +130,7 @@ export const useStore = create<State>()(
       heartSpin: false,
       heartHomeAt: 0,
       canHeart: false,
+      heartTime: false,
 
       move(target) {
         const { phase, view } = get();
@@ -169,7 +172,7 @@ export const useStore = create<State>()(
       },
       enterHeart() {
         const s = get();
-        if (s.heart || !s.canHeart || s.unlocked < DAYS || s.view === 'drift') return;
+        if (s.heart || !s.canHeart || !s.heartTime || s.unlocked < DAYS || s.view === 'drift') return;
         set({ heart: true, heartOpen: false, heartFocus: null, heartSpin: false, pendingOpen: null, zoomed: false });
       },
       leaveHeart() {
@@ -194,8 +197,8 @@ export const useStore = create<State>()(
       },
       beginOpen(day, rect) {
         if (get().phase !== 'browsing' || get().view === 'drift') return;
-        // The star opens into the heart instead of a card.
-        if (day === DAYS && get().canHeart) {
+        // The star opens into the heart instead of a card, on the real day.
+        if (day === DAYS && get().canHeart && get().heartTime) {
           set({ pendingOpen: null });
           get().enterHeart();
           return;

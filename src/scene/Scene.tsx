@@ -55,16 +55,25 @@ export default function Scene() {
     // Keepsake: straight into the heart, already there, with no arrival and no way in to watch. A link to a
     // day still goes to that day. A moment later, so only the scene that stays mounted does it.
     const s = useStore.getState();
+    // Only once the real day is confirmed (heartTime.ts): until then the arrival plays as usual.
     keepsakeStart ??= isKeepsake(s) && !location.hash && s.phase === 'intro';
-    const timer = keepsakeStart
-      ? setTimeout(() => {
-          keepsakeStart = false;
-          hs.h = 1;
-          useStore.setState({ heart: true, phase: 'browsing', lastArrival: s.unlocked, target: DAYS, pendingOpen: null, heartOpen: false, heartFocus: null });
-        })
-      : 0;
+    const go = () => {
+      keepsakeStart = false;
+      hs.h = 1;
+      useStore.setState({ heart: true, phase: 'browsing', lastArrival: useStore.getState().unlocked, target: DAYS, pendingOpen: null, heartOpen: false, heartFocus: null });
+    };
+    let timer = 0;
+    let unsub = () => {};
+    if (keepsakeStart && s.heartTime) timer = window.setTimeout(go);
+    else if (keepsakeStart)
+      unsub = useStore.subscribe((now) => {
+        if (!now.heartTime) return;
+        unsub();
+        if (now.phase === 'intro') go();
+      });
     return () => {
       clearTimeout(timer);
+      unsub();
       useStore.setState({ canHeart: false, heart: false });
     };
   }, []);
