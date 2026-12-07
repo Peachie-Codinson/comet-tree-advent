@@ -49,7 +49,7 @@ and names the file, so a typo never ships.
 Days 1-22 are the Major Arcana of the Rider-Waite-Smith tarot (Pamela Colman Smith, 1909), and days 23-24 its Three
 and Ten of Swords, converted from the scans
 in `content/Cards-png/` by `npm run cards`, which also makes the card back (`content/card-back.webp`) from
-`cardback_2.jpg` or `cardback.jpg`. That folder is not committed. Day 25, The Heart, is a vector card drawn by `npm run deck` (`scripts/make-deck.mjs`), which skips any day that has other art. The messages are still placeholders. `npm run placeholders` recreates only missing files.
+`cardback_2.jpg` or `cardback.jpg`. That folder is not committed. Day 25, The Heart, is a vector card drawn by `npm run deck` (`scripts/make-deck.mjs`); `npm run deck -- --options` also draws alternative designs for it into `docs/card-25-options/`. The messages are still placeholders. `npm run placeholders` recreates only missing files.
 
 ## Check your work
 

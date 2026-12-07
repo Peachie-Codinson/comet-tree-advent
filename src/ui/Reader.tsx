@@ -66,14 +66,5 @@ export function Message({ day }: { day: Day }) {
 
 /** The card's art side. */
 export function Front({ day, eager = true }: { day: Day; eager?: boolean }) {
-  return (
-    <>
-      <img className="art" src={day.artUrl} alt={day.artAlt} draggable={false} loading={eager ? 'eager' : 'lazy'} />
-      {day.day > 0 && (
-        <span className="day-number" aria-hidden="true">
-          {day.day}
-        </span>
-      )}
-    </>
-  );
+  return <img className="art" src={day.artUrl} alt={day.artAlt} draggable={false} loading={eager ? 'eager' : 'lazy'} />;
 }
