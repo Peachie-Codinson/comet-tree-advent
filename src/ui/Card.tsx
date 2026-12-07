@@ -146,14 +146,15 @@ export function Card({ day }: { day: number }) {
           animate(x, to.x, spin),
           animate(y, to.y, spin),
           animate(scale, to.scale, spin),
-          // On the tree, from the front: half a turn and more, landing on the back; after reading, on round
-          // to the front. In the heart the pane shows the card's face, so it goes home face up, upright, and
-          // without a spin: straight back from the front, a quarter turn from the message.
-          animate(rotateY, inHeart ? (wasFlat ? 360 : 0) : wasFlat ? 720 : 540, spin),
-          animate(rotateZ, inHeart ? 0 : -8, spin),
+          // From the front: half a turn and more, landing on the back. After reading: on round to the front.
+          animate(rotateY, wasFlat ? 720 : 540, spin),
+          animate(rotateZ, -8, spin),
         ];
-        // As it lands it melts into its ornament, or into its pane, which shows its card again underneath.
-        const melt = { duration: T * 0.35, delay: T * 0.65, ease: 'easeInOut' } as const;
+        // As it lands it melts into its ornament. In the heart it melts away while still spinning, as its card
+        // fades back in on the pane underneath (see CARD_FADE_IN in the heart's model).
+        const melt = inHeart
+          ? ({ duration: T * 0.6, delay: T * 0.3, ease: 'easeInOut' } as const)
+          : ({ duration: T * 0.35, delay: T * 0.65, ease: 'easeInOut' } as const);
         flights.push(animate(opacity, 0, melt));
         if (inHeart) {
           const day = useStore.getState().openDay;

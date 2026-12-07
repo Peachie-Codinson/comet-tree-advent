@@ -111,8 +111,8 @@ const GLOW_SIZE = 1.1;
 const BEAT = 0.35;
 /** The light while a day is focused, so the pane in front holds the eye. */
 const FOCUS_DIM = 0.3;
-/** How fast a landed card's face comes back on its pane (per second, eased): about as fast as the flier fades. */
-const CARD_FADE_IN = 14;
+/** How fast a landed card's face comes back on its pane (per second, eased): over the flier's fade, 0.36 s. */
+const CARD_FADE_IN = 8;
 /**
  * Closed, the light is drawn over the glass, to shine through it like a lantern. Open, it is drawn among the
  * cards instead, so a card in front hides it; and its glow is softer, to light the cards, not cover them.
