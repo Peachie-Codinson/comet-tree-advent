@@ -46,10 +46,10 @@ Embeds load only once the card is turned over, so they never slow the flip.
 Art is 300:527, the shape of the tarot scans (`CARD_ASPECT` in `src/config.ts`): WebP under 180 KB, or SVG. A missing field, bad link or missing image fails the build
 and names the file, so a typo never ships.
 
-Days 1-22 are the Major Arcana of the Rider-Waite-Smith tarot (Pamela Colman Smith, 1909), converted from the scans
+Days 1-22 are the Major Arcana of the Rider-Waite-Smith tarot (Pamela Colman Smith, 1909), and days 23-24 its Three
+and Ten of Swords, converted from the scans
 in `content/Cards-png/` by `npm run cards`, which also makes the card back (`content/card-back.webp`) from
-`cardback_2.jpg` or `cardback.jpg`. That folder is not committed. Days 23-25, The Eyes, The Mind and The Heart,
-are vector cards drawn by `npm run deck` (`scripts/make-deck.mjs`), which skips any day that has other art. The messages are still placeholders. `npm run placeholders` recreates only missing files.
+`cardback_2.jpg` or `cardback.jpg`. That folder is not committed. Day 25, The Heart, is a vector card drawn by `npm run deck` (`scripts/make-deck.mjs`), which skips any day that has other art. The messages are still placeholders. `npm run placeholders` recreates only missing files.
 
 ## Check your work
 
