@@ -4,6 +4,7 @@ import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing';
 import type { BloomEffect } from 'postprocessing';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Group, HalfFloatType } from 'three';
+import { DAYS } from '../config';
 import { isCardUp, useStore } from '../store';
 import { useTuning } from '../tuning';
 import { CameraRig } from './CameraRig';
@@ -20,15 +21,32 @@ const Heart = lazy(() => import('./heart/Heart'));
 
 const DPR_STEPS = [2, 1.5, 1];
 const IDLE_FRAME_MS = 100;
+/** How long after the arrival the heart starts getting ready, out of sight. */
+const HEART_WARM_MS = 1500;
 
 export default function Scene() {
   const phase = useStore((s) => s.phase);
   const [quality, setQuality] = useState(0);
   const [hidden, setHidden] = useState(document.hidden);
-  // The heart is built the first time it is wanted, and kept.
+  // The heart is built once it can be reached (December 25), out of sight, so the first way in doesn't stop
+  // to fetch, build and compile it. Getting it ready holds the page up for a moment, so it waits for the
+  // arrival to finish and the tree to be still. Built at once if wanted sooner.
   const wantHeart = useStore((s) => s.heart);
+  const reachable = useStore((s) => s.unlocked >= DAYS && s.phase !== 'intro');
   const [heart, setHeart] = useState(wantHeart);
   if (wantHeart && !heart) setHeart(true);
+  useEffect(() => {
+    if (!reachable || heart) return;
+    let idle = 0;
+    const timer = setTimeout(() => {
+      if ('requestIdleCallback' in window) idle = requestIdleCallback(() => setHeart(true), { timeout: 2000 });
+      else setHeart(true);
+    }, HEART_WARM_MS);
+    return () => {
+      clearTimeout(timer);
+      if (idle) cancelIdleCallback(idle);
+    };
+  }, [reachable, heart]);
   useEffect(() => {
     useStore.setState({ canHeart: true });
     return () => {

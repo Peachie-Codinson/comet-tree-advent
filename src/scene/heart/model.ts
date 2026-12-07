@@ -466,16 +466,26 @@ export function buildHeart(envMap: Texture | null) {
     stringMat.color.copy(STRING_DIM).lerp(STRING_GLOW, open);
   }
 
-  function setLift(p: Pane, v: number) {
-    p.liftTo = v;
-    if (v && !p.card) {
-      const t = loader.load(getDay(p.day).artUrl);
+  /** Each pane's card, once it has started loading: settles when its picture has arrived. */
+  const arrived = new Map<Pane, Promise<Texture>>();
+  function loadCard(p: Pane) {
+    if (!p.card) {
+      let t!: Texture;
+      arrived.set(p, new Promise((done, fail) => (t = loader.load(getDay(p.day).artUrl, done, undefined, fail))));
       t.colorSpace = SRGBColorSpace;
       t.anisotropy = 8;
       p.card = t;
       p.cardMesh.material.map = t;
       p.cardMesh.material.needsUpdate = true;
     }
+    return arrived.get(p)!;
+  }
+  /** Every card at once, ahead of time, so the first opening has nothing left to fetch. */
+  const loadCards = () => panes.map(loadCard);
+
+  function setLift(p: Pane, v: number) {
+    p.liftTo = v;
+    if (v) loadCard(p);
   }
 
   let laidOut = -1;
@@ -538,5 +548,5 @@ export function buildHeart(envMap: Texture | null) {
     raysMap.dispose();
   }
 
-  return { root, spin, panes, byDay, node, nodeHit, setLift, layout, tick, dispose };
+  return { root, spin, panes, byDay, node, nodeHit, setLift, loadCards, layout, tick, dispose };
 }

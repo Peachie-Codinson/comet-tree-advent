@@ -1,6 +1,6 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo } from 'react';
-import { Euler, PerspectiveCamera, PMREMGenerator, Quaternion, Raycaster, Vector2, Vector3 } from 'three';
+import { Euler, HalfFloatType, PerspectiveCamera, PMREMGenerator, Quaternion, Raycaster, type Texture, Vector2, Vector3, WebGLRenderTarget } from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { CARD_ASPECT, DAYS } from '../../config';
 import { prefersReducedMotion } from '../../reducedMotion';
@@ -47,6 +47,7 @@ export default function Heart() {
   const gl = useThree((s) => s.gl);
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
   const size = useThree((s) => s.size);
+  const scene = useThree((s) => s.scene);
 
   const model = useMemo(() => {
     const pmrem = new PMREMGenerator(gl);
@@ -55,6 +56,67 @@ export default function Heart() {
     return buildHeart(env);
   }, [gl]);
   useEffect(() => () => model.dispose(), [model]);
+
+  // Warmed up ahead of the first look (the heart is mounted early, out of sight), so neither the way in nor
+  // the first opening stops to get ready: the card pictures fetched and handed to the GPU one at a time when
+  // the page is idle; every shader compiled off the main thread; then the heart drawn once closed and once
+  // open, off screen, because the browser finishes a shader only when it is first drawn with.
+  useEffect(() => {
+    let alive = true;
+    const idle = (fn: () => void) =>
+      'requestIdleCallback' in window ? requestIdleCallback(fn, { timeout: 1000 }) : setTimeout(fn, 50);
+    const uploads: Texture[] = [];
+    const next = () => {
+      const t = uploads.shift();
+      if (!alive || !t) return;
+      gl.initTexture(t);
+      if (uploads.length) idle(next);
+    };
+    for (const card of model.loadCards())
+      card.then((t) => {
+        if (uploads.push(t) === 1) idle(next);
+      }, () => {});
+
+    // Drawn as the bloom draws the scene: off screen, in linear color.
+    const target = new WebGLRenderTarget(64, 64, { type: HalfFloatType });
+    /** Shows the whole heart, closed (0) or open (1), or puts it back as it was (null). */
+    const parts = [model.root, ...model.panes.map((p) => p.cardMesh)];
+    let was: boolean[] = [];
+    const pose = (open: number | null) => {
+      if (open != null) was = parts.map((o) => o.visible);
+      parts.forEach((o, i) => (o.visible = open != null || was[i]));
+      for (const p of model.panes) p.mesh.material.userData.u.uLift.value = open ?? 0;
+      model.layout(open ?? 0);
+    };
+    const offscreen = (fn: () => void) => {
+      const was = gl.getRenderTarget();
+      gl.setRenderTarget(target);
+      fn();
+      gl.setRenderTarget(was);
+    };
+    const rehearse = (open: number) => () => {
+      if (!alive) return;
+      const eye = new PerspectiveCamera(camera.fov, 1, 0.1, 100);
+      const at = model.root.getWorldPosition(new Vector3());
+      eye.position.copy(at).add(new Vector3(0, 0, 6));
+      eye.lookAt(at);
+      pose(open);
+      offscreen(() => gl.render(scene, eye));
+      pose(null);
+      if (open === 0) idle(rehearse(1));
+      else target.dispose();
+    };
+    // compile sees only what is visible: all of it, for the moment of the call.
+    pose(1);
+    let ready: Promise<unknown> = Promise.resolve();
+    offscreen(() => (ready = gl.compileAsync(scene, camera)));
+    pose(null);
+    ready.catch(() => {}).then(() => idle(rehearse(0)));
+    return () => {
+      alive = false;
+      target.dispose();
+    };
+  }, [gl, camera, scene, model]);
 
   // The heart's turn and framing. Kept here, not in hs: only the heart moves them.
   const m = useMemo(
