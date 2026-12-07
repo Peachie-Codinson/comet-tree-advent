@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Comet Tree Design History</title>
+<meta name="description" content="Every prototype and change to the Comet Tree Advent Calendar, in order, with screenshots from the build sessions." />
+<style>
+  :root {
+    --bg: #f7f3ea;
+    --surface: #fffdf8;
+    --ink: #1d1a24;
+    --muted: #625c6e;
+    --line: #e3dccb;
+    --accent: #a8742a;
+    --accent-soft: #f3e3c3;
+    --night: #070b1f;
+    --chip: #ece5d5;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0b0e1e;
+      --surface: #121629;
+      --ink: #ece6d8;
+      --muted: #a39cb3;
+      --line: #262b45;
+      --accent: #f3cf86;
+      --accent-soft: #2a2614;
+      --chip: #1c2137;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0b0e1e;
+    --surface: #121629;
+    --ink: #ece6d8;
+    --muted: #a39cb3;
+    --line: #262b45;
+    --accent: #f3cf86;
+    --accent-soft: #2a2614;
+    --chip: #1c2137;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 17px/1.6 Georgia, 'Iowan Old Style', 'Palatino Linotype', serif;
+  }
+  main { max-width: 980px; margin: 0 auto; padding: 48px 16px 96px; }
+  header.top { padding: 8px 0 28px; border-bottom: 1px solid var(--line); margin-bottom: 36px; }
+  .eyebrow { font: 600 13px/1.4 system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin: 0 0 8px; }
+  h1 { font-size: clamp(30px, 5vw, 44px); line-height: 1.1; margin: 0 0 14px; font-weight: 600; }
+  h2 { font-size: 26px; line-height: 1.25; margin: 0 0 6px; font-weight: 600; }
+  h3 { font: 600 15px/1.4 system-ui, sans-serif; margin: 22px 0 6px; }
+  p { margin: 0 0 12px; }
+  .lede { font-size: 19px; color: var(--muted); max-width: 46em; }
+  .meta { font: 14px/1.5 system-ui, sans-serif; color: var(--muted); }
+  a { color: var(--accent); }
+  code { font: 14px ui-monospace, 'Cascadia Code', Consolas, monospace; background: var(--chip); padding: 1px 5px; border-radius: 5px; }
+
+  nav.toc { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; margin: 0 0 44px; }
+  nav.toc ol { margin: 0; padding-left: 22px; columns: 2 260px; column-gap: 32px; font: 15px/1.7 system-ui, sans-serif; }
+  nav.toc li { break-inside: avoid; }
+  nav.toc .d { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  section.era { margin: 0 0 56px; scroll-margin-top: 16px; }
+  .era-head { display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; margin-bottom: 10px; }
+  .date { font: 600 13px/1 system-ui, sans-serif; background: var(--accent-soft); color: var(--accent); padding: 6px 10px; border-radius: 999px; white-space: nowrap; }
+  .tag { font: 12px/1 system-ui, sans-serif; color: var(--muted); border: 1px solid var(--line); padding: 5px 9px; border-radius: 999px; }
+  ul.changes { margin: 6px 0 14px; padding-left: 20px; }
+  ul.changes li { margin: 4px 0; }
+  .why { border-left: 3px solid var(--accent); padding: 2px 0 2px 14px; color: var(--muted); margin: 10px 0 16px; }
+
+  .shots { display: grid; gap: 14px; margin: 16px 0 8px; }
+  .shots.phones { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+  .shots.wide { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
+  .shots.full { grid-template-columns: 1fr; }
+  figure { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  figure img { display: block; width: 100%; height: auto; background: var(--night); }
+  figcaption { font: 13.5px/1.45 system-ui, sans-serif; color: var(--muted); padding: 9px 12px 11px; }
+  .nopic { font: 14px/1.5 system-ui, sans-serif; color: var(--muted); background: var(--chip); border-radius: 10px; padding: 10px 14px; margin: 12px 0; }
+
+  table { width: 100%; border-collapse: collapse; font: 14.5px/1.45 system-ui, sans-serif; margin: 12px 0 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-weight: 600; background: var(--chip); }
+  tr:last-child td { border-bottom: 0; }
+  td.n { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .scroll { overflow-x: auto; }
+
+  footer { border-top: 1px solid var(--line); padding-top: 18px; font: 14px/1.6 system-ui, sans-serif; color: var(--muted); }
+  @media (max-width: 600px) {
+    body { font-size: 16px; }
+    main { padding-top: 28px; }
+    .shots.phones { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <p class="eyebrow">Comet Tree Advent Calendar</p>
+    <h1>Design history: prototypes and changes</h1>
+    <p class="lede">
+      Every version of the calendar we designed, in the order it happened, from the first build of the design doc to
+      the three-way view switch. Screenshots are the ones taken during the build sessions; where none was kept, the
+      section says so.
+    </p>
+    <p class="meta">
+      Live site: <a href="https://peachie-codinson.github.io/comet-tree-advent/">peachie-codinson.github.io/comet-tree-advent</a>
+      · Repository: <a href="https://github.com/Peachie-Codinson/comet-tree-advent">Peachie-Codinson/comet-tree-advent</a>
+      · Covers 25 November to 4 December 2026
+    </p>
+  </header>
+
+  <nav class="toc" aria-label="Contents">
+    <ol>
+      <li><a href="#v1">The first build</a> <span class="d">· 25 Nov</span></li>
+      <li><a href="#taps">Tap to jump, and a quieter sky</a> <span class="d">· 25–27 Nov</span></li>
+      <li><a href="#vector">A vector tarot deck</a> <span class="d">· 28 Nov</span></li>
+      <li><a href="#ship">Shipping to GitHub Pages</a> <span class="d">· 28 Nov</span></li>
+      <li><a href="#rws">Rider–Waite–Smith cards, still dust</a> <span class="d">· 28 Nov</span></li>
+      <li><a href="#virgo">Virgo over the star, a test view</a> <span class="d">· 28 Nov</span></li>
+      <li><a href="#flip">A smooth flip and a card back</a> <span class="d">· 28 Nov</span></li>
+      <li><a href="#messages">Rich messages and a live editor</a> <span class="d">· 30 Nov</span></li>
+      <li><a href="#comet">The comet look: colors and ornaments</a> <span class="d">· 1 Dec</span></li>
+      <li><a href="#virgo2">Virgo as a figure</a> <span class="d">· 1 Dec</span></li>
+      <li><a href="#ops">Automatic deploys and visit counts</a> <span class="d">· 1 Dec</span></li>
+      <li><a href="#loop">Loop mode and its framing</a> <span class="d">· 2 Dec</span></li>
+      <li><a href="#switch">Drift, lock, follow</a> <span class="d">· 4 Dec</span></li>
+    </ol>
+  </nav>
+
+  <!-- 1 -->
+  <section class="era" id="v1">
+    <div class="era-head"><span class="date">25 Nov</span><h2>The first build</h2><span class="tag">from the design doc</span></div>
+    <p>
+      A 3D Christmas tree drawn as a comet: a garland on a conical helix carries 24 ornaments, with a star on day 25.
+      The garland lights up to today's day, a carousel turns the tree one day at a time, and each card flies out, flips
+      and opens into a reader.
+    </p>
+    <ul class="changes">
+      <li>Tree geometry from the doc: height <code>H·t</code>, radius <code>R(1−t)</code>, angle <code>2πN·t</code>. The camera never rotates; the tree turns underneath it.</li>
+      <li>A real star sky framed on Virgo: NASA's Deep Star Maps Milky Way and d3-celestial stars, with Virgo's lines.</li>
+      <li>The viewer's own clock decides the day. Locked days stay browsable, with the button reading "Opens on {date}".</li>
+      <li>Markdown messages, YouTube embeds, deep links (<code>#/day/N</code>), <code>?preview</code>, <code>?proof</code>, a no-WebGL fallback and reduced motion.</li>
+      <li>Placeholder art and messages until the real ones arrived.</li>
+    </ul>
+    <div class="shots wide">
+      <figure><img src="img/v1-desk-before-dec.jpg" alt="Desktop view before December: an unlit tree, only a faint ring for day 1, with Virgo's lines in the sky above" loading="lazy" /><figcaption>Before December 1: nothing lit, "Opens on December 1".</figcaption></figure>
+      <figure><img src="img/v1-desk-day7.jpg" alt="Desktop view on day 7: the gold garland lit up to the seventh ornament, which is enlarged at the centre" loading="lazy" /><figcaption>Day 7: the gold garland lit up to today, the centered ornament enlarged.</figcaption></figure>
+      <figure><img src="img/v1-desk-day25.jpg" alt="Desktop view on day 25: the whole tree lit, the star flaring white at the top with Virgo's lines above it" loading="lazy" /><figcaption>Day 25: the whole tree lit and the star flaring.</figcaption></figure>
+    </div>
+    <div class="shots phones">
+      <figure><img src="img/v1-phone-day7.jpg" alt="Phone view on day 7 with the gold garland and the Open button" loading="lazy" /><figcaption>Phone, day 7.</figcaption></figure>
+      <figure><img src="img/v1-no-webgl.jpg" alt="The flat fallback: a 2D spiral of dots with the same Open button" loading="lazy" /><figcaption>The fallback for browsers without WebGL: a flat spiral.</figcaption></figure>
+    </div>
+    <p class="nopic">These screenshots come from the 28 November test run, after the tuning below; no screenshots of the very first build were kept.</p>
+  </section>
+
+  <!-- 2 -->
+  <section class="era" id="taps">
+    <div class="era-head"><span class="date">25–27 Nov</span><h2>Tap to jump, and a quieter sky</h2></div>
+    <ul class="changes">
+      <li><strong>Ornament taps:</strong> tapping any ornament turns the tree to that day; tapping the centered one opens it. Far-side ornaments are harder to hit, so a tap never reaches through the tree.</li>
+      <li><strong>Lighting balance:</strong> a <code>balance</code> group of settings so the tree always outranks the sky: dimmer stars, Milky Way and haze, and the sky darkened behind the tree.</li>
+      <li><strong>Tuning saved:</strong> the values tuned live in the dev panel became the defaults in <code>src/config.ts</code>.</li>
+    </ul>
+    <p class="why">Why: the background was distracting, and the doc's "tapping the tree does nothing" felt wrong once the ornaments were visible targets.</p>
+    <p class="nopic">The before-and-after comparisons from this round were not kept.</p>
+  </section>
+
+  <!-- 3 -->
+  <section class="era" id="vector">
+    <div class="era-head"><span class="date">28 Nov</span><h2>A vector tarot deck</h2><span class="tag">prototype, later replaced for days 1–22</span></div>
+    <p>
+      An original deck drawn in code (<code>scripts/make-deck.mjs</code>): the 22 Major Arcana for days 1–22, then three
+      new cards, <strong>XXII The Eyes</strong>, <strong>XXIII The Mind</strong> and <strong>XXIV The Heart</strong>, for days 23–25.
+    </p>
+    <ul class="changes">
+      <li>Gold line art on a starry night-blue ground, each card tinted with its ornament's color; The Heart is all gold for Christmas.</li>
+      <li>Numeral cartouche at the top, name banner at the bottom, and the top-left corner left clear for the day badge.</li>
+      <li>Card names are converted to outlines from the Fraunces font, so the files need no fonts.</li>
+    </ul>
+    <div class="shots full">
+      <figure><img src="img/deck-vector-contact-sheet.jpg" alt="Contact sheet of all 25 vector cards, from 0 The Fool to XXIV The Heart" loading="lazy" /><figcaption>The full vector deck as first drawn.</figcaption></figure>
+    </div>
+    <div class="shots phones">
+      <figure><img src="img/deck-eyes-in-app.jpg" alt="The Eyes card opened in the app, two gold eyes with starlit irises" loading="lazy" /><figcaption>The Eyes, opened in the app.</figcaption></figure>
+      <figure><img src="img/deck-heart-live.jpg" alt="The Heart card on the live site: a radiant gold heart under an eight-pointed star" loading="lazy" /><figcaption>The Heart on the live site.</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- 4 -->
+  <section class="era" id="ship">
+    <div class="era-head"><span class="date">28 Nov</span><h2>Shipping to GitHub Pages</h2></div>
+    <ul class="changes">
+      <li>A public repository, with Pages serving the site.</li>
+      <li>The login lacked GitHub's <code>workflow</code> permission, so the first deploys went to a <code>gh-pages</code> branch through <code>npm run deploy</code>; the Actions workflow waited in <code>ci/</code>.</li>
+    </ul>
+  </section>
+
+  <!-- 5 -->
+  <section class="era" id="rws">
+    <div class="era-head"><span class="date">28 Nov</span><h2>Rider–Waite–Smith cards, and dust that holds still</h2></div>
+    <ul class="changes">
+      <li>Days 1–22 switched to your Major Arcana scans (Pamela Colman Smith, 1909), converted by <code>npm run cards</code> to WebP at twice their size.</li>
+      <li>The card changed shape from 5:7 to the scans' 300:527, so no card is cropped. The Eyes, The Mind and The Heart were redrawn to match.</li>
+      <li>The dust used to turn with the tree at 89% of its speed, whipping past the lens. It now ignores the tree's turn, rise and the camera's dolly, and only drifts: its movement relative to the camera fell from 1.5 units to 0.004 over a 12-day move.</li>
+    </ul>
+    <div class="shots wide">
+      <figure><img src="img/rws-source-scans.jpg" alt="Six source scans: The Fool, The Magician, Death, The World, a purple card back and the Ace of Cups" loading="lazy" /><figcaption>A sample of the source folder.</figcaption></figure>
+      <figure><img src="img/rws-with-vector-23-25.jpg" alt="The Fool and The World scans next to the three vector cards, all at the same tall shape" loading="lazy" /><figcaption>Scans for 1–22 beside the redrawn vector cards for 23–25.</figcaption></figure>
+    </div>
+    <div class="shots phones">
+      <figure><img src="img/rws-death-in-app.jpg" alt="Death, day 14, shown in full inside the gold card frame" loading="lazy" /><figcaption>Day 14 in the app, at the new card shape.</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- 6 -->
+  <section class="era" id="virgo">
+    <div class="era-head"><span class="date">28 Nov</span><h2>Virgo over the star, and a test view</h2></div>
+    <ul class="changes">
+      <li>The sky is now measured from an anchor day (<code>sky.anchorDay</code>, 25), so Virgo hangs right above the star whenever day 25 is centered. 0 brings back "behind today's ornament".</li>
+      <li><code>?test</code> adds a panel: a 0–25 slider for unlocked days, ± buttons and "Clear opened". <code>?day=N</code> works on the live site too.</li>
+      <li>The live tuning was saved again: sky parallax 0.79/1.02, Milky Way 0.17, dust 0.10.</li>
+    </ul>
+    <div class="shots wide">
+      <figure><img src="img/virgo-day25-desktop.jpg" alt="Desktop, day 25: Virgo's lines branching out directly above the star" loading="lazy" /><figcaption>Day 25 on desktop: the star's spike points into Virgo.</figcaption></figure>
+    </div>
+    <div class="shots phones">
+      <figure><img src="img/virgo-day25-phone.jpg" alt="Phone, day 25: Virgo above the star, its outer arms running off the sides" loading="lazy" /><figcaption>On a phone Virgo is wider than the screen.</figcaption></figure>
+      <figure><img src="img/test-panel.jpg" alt="The test panel: a Days unlocked slider at 7, minus and plus buttons, and Clear opened" loading="lazy" /><figcaption>The <code>?test</code> panel.</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- 7 -->
+  <section class="era" id="flip">
+    <div class="era-head"><span class="date">28 Nov</span><h2>A smooth flip and a card back</h2></div>
+    <ul class="changes">
+      <li>The engraved moon-and-eye card back (<code>cardback_2</code>) is on the back of every card, so the spin out of the tree never shows the message.</li>
+      <li>The message is built hidden while the card rests. Tapping turns the card edge-on; the finished message turns in from the other side on the GPU, at its final size. Closing runs in reverse.</li>
+      <li>The tree pauses drawing while the card turns.</li>
+    </ul>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Measured at 4× CPU slowdown, production build</th><th>Before</th><th>After</th></tr></thead>
+        <tbody>
+          <tr><td>Worst frame during the flip</td><td class="n">about 100 ms</td><td class="n">48–79 ms</td></tr>
+          <tr><td>Frames over 25 ms during the turn itself</td><td class="n">several</td><td class="n">none</td></tr>
+          <tr><td>Whole flip, tap to settled reader</td><td class="n">1.9 s</td><td class="n">1.1 s</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="shots full">
+      <figure><img src="img/flip-sequence.jpg" alt="Eight frames: the card landed, the card turning edge-on, the message turning in, the flat reader, then the message turning away and the card face returning" loading="lazy" /><figcaption>The flip and the close, frame by frame.</figcaption></figure>
+    </div>
+    <div class="shots phones">
+      <figure><img src="img/cardback-pose.jpg" alt="The card turned to show its back: an engraved blue and cream design of a moon, stars and an eye" loading="lazy" /><figcaption>The card back in its gold frame.</figcaption></figure>
+      <figure><img src="img/card-landed.jpg" alt="The High Priestess card landed in front of the tree" loading="lazy" /><figcaption>A card landed, before turning over.</figcaption></figure>
+      <figure><img src="img/reading-view.jpg" alt="The reading view: a long test message with headings, lists and quotes on cream paper" loading="lazy" /><figcaption>The reader, with a long test message.</figcaption></figure>
+      <figure><img src="img/reading-video.jpg" alt="The end of the test message with a YouTube preview" loading="lazy" /><figcaption>A video preview at the end of a message.</figcaption></figure>
+    </div>
+    <div class="shots wide">
+      <figure><img src="img/proof-page.jpg" alt="The proof page: The Fool next to its message" loading="lazy" /><figcaption><code>?proof</code>: every card's front and message on one page.</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- 8 -->
+  <section class="era" id="messages">
+    <div class="era-head"><span class="date">30 Nov</span><h2>Rich messages and a live editor</h2></div>
+    <ul class="changes">
+      <li>Messages take pictures, video and sound, and a bare YouTube, TikTok, X, Instagram, Spotify or Vimeo link becomes an embed. Embeds wait until the card is turned over. <code>content/TEMPLATE.md</code> shows every component.</li>
+      <li>Messages are read on a card-sized card everywhere, including phones and <code>?proof</code>.</li>
+      <li><code>?test</code> gained a live Markdown editor with the build's checks shown underneath; drafts stay in the browser.</li>
+      <li>Scrollbars became a slim gold thread.</li>
+    </ul>
+    <p class="nopic">No screenshots of this round were kept in the chat.</p>
+  </section>
+
+  <!-- 9 -->
+  <section class="era" id="comet">
+    <div class="era-head"><span class="date">1 Dec</span><h2>The comet look: colors and ornaments</h2></div>
+    <ul class="changes">
+      <li>The lit garland became an icy ion blue, the star a yellow-white core in a golden halo: a comet with its tail.</li>
+      <li>Hanging ornaments in eight shapes, swinging as damped pendulums: baubles in six patterns, star, snowman, bell, angel, tree, gift and candy cane. A day can choose its shape in its header.</li>
+      <li>Each shape shows its own mark once read, such as a glowing bell rim or a bow on the cane, and "Tap to turn over" appears under a landed card.</li>
+      <li>Ornaments about a third larger, and 1.5–1.75× on upright phones. Days ease up the garland so they stay evenly spaced near the star.</li>
+    </ul>
+    <div class="shots phones">
+      <figure><img src="img/loop-final.jpg" alt="The comet-colored tree: a blue garland, a yellow star and hanging ornaments, with a large snowman centered" loading="lazy" /><figcaption>The comet colors and hanging ornaments (taken 2 Dec).</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- 10 -->
+  <section class="era" id="virgo2">
+    <div class="era-head"><span class="date">1 Dec</span><h2>Virgo as a figure</h2></div>
+    <ul class="changes">
+      <li>The lines follow H. A. Rey's way of joining the stars, with a head, a raised arm to Vindemiatrix and a hand holding Spica. They replace d3-celestial's stick figure.</li>
+      <li>The constellation's stars glow, sized by brightness, and the figure shrinks to fit across a phone.</li>
+      <li>A quieter second pass: one connected figure, lines at 0.45 instead of 0.78, softer stars.</li>
+    </ul>
+    <p class="nopic">No screenshots of the new figure were kept in the chat; the 28 Nov day-25 shots above show the earlier lines.</p>
+  </section>
+
+  <!-- 11 -->
+  <section class="era" id="ops">
+    <div class="era-head"><span class="date">1 Dec</span><h2>Automatic deploys and visit counts</h2></div>
+    <ul class="changes">
+      <li>The Actions workflow moved into <code>.github/workflows/</code>, so any push to <code>main</code>, including an edit on github.com, goes live by itself.</li>
+      <li>GoatCounter counts visits, cards opened and cards turned over. Dev builds and the preview and test views are not counted.</li>
+    </ul>
+  </section>
+
+  <!-- 12 -->
+  <section class="era" id="loop">
+    <div class="era-head"><span class="date">2 Dec</span><h2>Loop mode and its framing</h2></div>
+    <ul class="changes">
+      <li>A padlock switch locks the view level at day 15's height, and browsing wraps round from the star to day 1 without end.</li>
+      <li>The camera stands 20% farther back in loop mode (<code>loopZoom</code>).</li>
+      <li>Framing went through two passes. A downward tilt of 0.2 cleared the Open button but crowded the star against the top. A slight upward look of −0.05 lowered the whole tree.</li>
+    </ul>
+    <div class="scroll">
+      <table>
+        <thead><tr><th>Screen</th><th>Star to top: 0.2 → −0.05</th><th>Tree base to Open: 0.2 → −0.05</th></tr></thead>
+        <tbody>
+          <tr><td>Phone (390×844)</td><td class="n">152 → 270 px</td><td class="n">233 → 124 px</td></tr>
+          <tr><td>Desktop (1440×900)</td><td class="n">107 → 231 px</td><td class="n">209 → 92 px</td></tr>
+          <tr><td>Small phone (375×667)</td><td class="n">91 → 183 px</td><td class="n">133 → 46 px</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="shots full">
+      <figure><img src="img/loop-tilt-comparison.jpg" alt="Four phone views of loop mode: tilts of 0.2, 0 and −0.05 on a tall phone, and 0 on a small phone, the tree sitting lower in each" loading="lazy" /><figcaption>Tilt 0.2, 0 and −0.05 on a tall phone, and 0 on a small phone.</figcaption></figure>
+    </div>
+  </section>
+
+  <!-- 13 -->
+  <section class="era" id="switch">
+    <div class="era-head"><span class="date">4 Dec</span><h2>Drift, lock, follow</h2><span class="tag">current</span></div>
+    <ul class="changes">
+      <li>A three-way pill switch replaces the padlock. Drift turns the tree slowly by itself and frames the whole tree, with the Open bar hidden; lock is the level loop; follow is the original camera that rides the tree.</li>
+      <li>Drift turns so the tail trails the comet, and leaving it stops on the next day coming round.</li>
+      <li>In lock, a tapped or linked day comes round the short way, at most half a turn.</li>
+    </ul>
+    <p class="nopic">No screenshots of the switch were kept in the chat.</p>
+  </section>
+
+  <footer>
+    Compiled 4 December 2026 from the build sessions and the repository's history (commits <code>df35603</code> to <code>f807f0c</code>).
+    Daily message edits are left out. Tarot art: Pamela Colman Smith, 1909. Milky Way: NASA/Goddard Space Flight Center
+    Scientific Visualization Studio. Stars: d3-celestial.
+  </footer>
+</main>
+</body>
+</html>
