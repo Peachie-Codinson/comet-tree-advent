@@ -10,7 +10,6 @@ import heart from './heart.json';
 
 // The day cards, bundled by Vite so they're served from the right place under any base path.
 const ART = import.meta.glob('../content/art/*.webp', { eager: true, query: '?url', import: 'default' });
-import cardBackUrl from '../content/card-back.webp';
 
 const q = new URLSearchParams(location.search);
 const labels = q.has('labels');
@@ -128,31 +127,15 @@ function fitCard(P) {
  * The card: its art inside the card, and nothing past its edges, so the lifted pane in front shows through there as
  * clear glass in its own tint. (It stays opaque, not blended: the glass only refracts opaque things behind it.)
  */
-// The deck's card back, on the reverse of every card: seen from behind, a pane shows the back of its card, not the
-// front in mirror image. Loaded once, on first need.
-let cardBack = null;
-const BACK_ASPECT = 767 / 460;
 function cardMaterial() {
   const m = new THREE.MeshBasicMaterial({ color: 0x000000, side: THREE.DoubleSide });
   m.onBeforeCompile = (sh) => {
-    if (!cardBack) {
-      cardBack = loader.load(cardBackUrl);
-      cardBack.colorSpace = THREE.SRGBColorSpace;
-      cardBack.anisotropy = 8;
-    }
-    sh.uniforms.uBack = { value: cardBack };
-    // The back is a little wider for its height than the cards: fit its height, trim its sides, and mirror it, since
-    // it's seen from behind.
-    sh.fragmentShader = 'uniform sampler2D uBack;\n' + sh.fragmentShader.replace(
+    sh.fragmentShader = sh.fragmentShader.replace(
       '#include <map_fragment>',
       `#ifdef USE_MAP
          vec2 e = step(vec2(0.0), vMapUv) * step(vMapUv, vec2(1.0));
          vec4 texel = texture2D(map, clamp(vMapUv, 0.0, 1.0));
          if (texel.a * e.x * e.y < 0.5) discard; // past the card's edges, and its rounded corners
-         if (!gl_FrontFacing) {
-           vec2 bu = vec2(0.5 - (vMapUv.x - 0.5) * ${(BACK_ASPECT / CARD_ASPECT).toFixed(4)}, vMapUv.y);
-           texel = texture2D(uBack, bu);
-         }
          diffuseColor.rgb *= texel.rgb;
        #endif`,
     );

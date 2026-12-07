@@ -255,8 +255,6 @@ other, flying through one another.) Checked across the whole motion, no two pane
 - **Camera:** pulls back to fit the opened heart.
 - **All the cards:** every pane lifts as it does when held: it turns clear, and that day's card appears behind it.
   The opened heart is the whole calendar at a glance. Closing puts the cards away.
-- **Card backs:** a card seen from behind shows the deck's card back (`content/card-back.webp`), not its front in
-  mirror image, so the open heart reads as a spread of real cards.
 - **Threads:** thin threads tie each pane back to the node. The heartstrings stretch between the panes, with nothing
   in the way.
 
