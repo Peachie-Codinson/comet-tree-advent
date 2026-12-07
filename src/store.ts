@@ -258,6 +258,13 @@ if (import.meta.env.DEV) (window as unknown as { advent: unknown }).advent = use
 
 export const centeredDay = (target: number, loop: boolean) => dayAt(target, loop);
 
+/**
+ * Keepsake: every day unlocked and every card opened, the letter included. The calendar has nothing left to
+ * reveal, so it opens straight into the heart.
+ */
+export const isKeepsake = (s: { unlocked: number; opened: number[] }) =>
+  s.unlocked >= DAYS && Array.from({ length: DAYS }, (_, i) => i + 1).every((d) => s.opened.includes(d));
+
 export function describeDay(day: number, d: number, opened: number[], favs: number[] = []) {
   const name = day === DAYS ? 'Day 25, the star' : `Day ${day}`;
   if (day > d) return `${name}, locked, opens on ${opensOn(day)}`;

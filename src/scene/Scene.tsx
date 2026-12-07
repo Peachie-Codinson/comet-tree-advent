@@ -5,11 +5,11 @@ import type { BloomEffect } from 'postprocessing';
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Group, HalfFloatType } from 'three';
 import { DAYS } from '../config';
-import { isCardUp, useStore } from '../store';
+import { isCardUp, isKeepsake, useStore } from '../store';
 import { useTuning } from '../tuning';
 import { CameraRig } from './CameraRig';
 import { CometHead } from './CometHead';
-import { heartView, leanOf, SWAP } from './heart/state';
+import { heartView, hs, leanOf, SWAP } from './heart/state';
 import { Garland } from './Garland';
 import { Ornaments } from './Ornaments';
 import { Dust, Haze } from './Parallax';
@@ -23,6 +23,9 @@ const DPR_STEPS = [2, 1.5, 1];
 const IDLE_FRAME_MS = 100;
 /** How long after the arrival the heart starts getting ready, out of sight. */
 const HEART_WARM_MS = 1500;
+
+/** Whether this page load opened in keepsake, decided once: the scene may mount more than once. */
+let keepsakeStart: boolean | null = null;
 
 export default function Scene() {
   const phase = useStore((s) => s.phase);
@@ -49,7 +52,19 @@ export default function Scene() {
   }, [reachable, heart]);
   useEffect(() => {
     useStore.setState({ canHeart: true });
+    // Keepsake: straight into the heart, already there, with no arrival and no way in to watch. A link to a
+    // day still goes to that day. A moment later, so only the scene that stays mounted does it.
+    const s = useStore.getState();
+    keepsakeStart ??= isKeepsake(s) && !location.hash && s.phase === 'intro';
+    const timer = keepsakeStart
+      ? setTimeout(() => {
+          keepsakeStart = false;
+          hs.h = 1;
+          useStore.setState({ heart: true, phase: 'browsing', lastArrival: s.unlocked, target: DAYS, pendingOpen: null, heartOpen: false, heartFocus: null });
+        })
+      : 0;
     return () => {
+      clearTimeout(timer);
       useStore.setState({ canHeart: false, heart: false });
     };
   }, []);
