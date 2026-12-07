@@ -317,6 +317,8 @@ const patches = days.map((d) => {
   return { d, g, mesh, cardMesh, out, cardUp, lift: 0, liftTo: 0, card: null };
 });
 const byDay = (day) => patches.find((p) => p.d.day === day);
+/** A pane's lift when nothing holds it: open, every pane is lifted and shows its card; closed, none is. */
+const rest = () => (state.openTo ? 1 : 0);
 function setLift(p, v, now = false) {
   p.liftTo = v;
   if (v && !p.card) {
@@ -432,7 +434,7 @@ function shiftFor(p, rot) {
 }
 const far = () => FAR * (1 + 0.75 * state.openTo);
 function focusOn(p) {
-  if (state.focus && state.focus !== p) setLift(state.focus, 0);
+  if (state.focus && state.focus !== p) setLift(state.focus, rest());
   state.focus = p;
   state.target = anchor(p.d.n, p.cardUp); // turned so the day's card reads upright
   state.shiftTo = shiftFor(p, state.target);
@@ -442,7 +444,7 @@ function focusOn(p) {
   say(`Day ${p.d.day}`, 'Tap again to open · drag or tap outside to let go');
 }
 function unfocus() {
-  if (state.focus) setLift(state.focus, 0);
+  if (state.focus) setLift(state.focus, rest());
   state.focus = null;
   state.shiftTo.set(0, 0, 0);
   state.distTo = far();
@@ -457,6 +459,8 @@ const openBtn = $('open');
 function setOpen(v) {
   state.openTo = v ? 1 : 0;
   if (state.focus) unfocus();
+  // Opening shows all the cards: each pane lifts, turns clear, and its day's card appears behind it.
+  for (const p of patches) setLift(p, state.openTo);
   state.distTo = far();
   openBtn.setAttribute('aria-pressed', String(!!v));
   openBtn.querySelector('span').textContent = v ? 'Close the heart' : 'Open the heart';
@@ -525,6 +529,7 @@ $('letter-close').addEventListener('click', () => letter.classList.remove('on'))
 if (q.get('open')) {
   state.open = state.openTo = 1;
   state.dist = state.distTo = far();
+  for (const p of patches) setLift(p, 1, true);
   openBtn.setAttribute('aria-pressed', 'true');
   openBtn.querySelector('span').textContent = 'Close the heart';
 }
@@ -578,7 +583,7 @@ el.addEventListener('pointermove', (e) => {
     press.moved = true;
     clearTimeout(press.timer);
     if (press.held) {
-      setLift(press.held, 0);
+      setLift(press.held, rest());
       press.held = null;
     }
     if (state.focus) unfocus();
@@ -598,7 +603,7 @@ el.addEventListener('pointerup', () => {
   const p = press;
   press = null;
   if (p.held) {
-    setLift(p.held, 0);
+    setLift(p.held, rest());
     say('', '');
     hint.check();
     return;
@@ -677,7 +682,7 @@ function frame(now) {
     u.uLift.value = p.lift;
     p.mesh.material.roughness = 0.14 * (1 - p.lift);
     p.mesh.material.thickness = 0.12 * (1 - 0.8 * p.lift);
-    const dim = (state.focus && state.focus !== p) || (anyLift && !p.liftTo) ? 0.45 : 1;
+    const dim = (state.focus && state.focus !== p) || (!state.openTo && anyLift && !p.liftTo) ? 0.45 : 1;
     u.uDim.value += (dim - u.uDim.value) * k;
     p.cardMesh.visible = p.lift > 0.5 && !!p.card?.image;
     p.cardMesh.position.copy(p.d.n).multiplyScalar(LIFT * p.lift - 0.012);

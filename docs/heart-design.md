@@ -253,10 +253,12 @@ other, flying through one another.) Checked across the whole motion, no two pane
 - **Together:** all 24 panes burst out at once.
 - **Easing:** fast out, gentle landing (cubic ease-out). Opening or closing takes 0.6 s.
 - **Camera:** pulls back to fit the opened heart.
+- **All the cards:** every pane lifts as it does when held: it turns clear, and that day's card appears behind it.
+  The opened heart is the whole calendar at a glance. Closing puts the cards away.
 - **Threads:** thin threads tie each pane back to the node. The heartstrings stretch between the panes, with nothing
   in the way.
 
-Focus and hold work the same while open. Closing reverses the motion.
+Focus and hold work the same while open; letting go leaves the pane's card showing. Closing reverses the motion.
 
 ## 8. The letter at the center
 
