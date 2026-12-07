@@ -7,6 +7,7 @@ import cardBack from '../../content/card-back.webp';
 import { CARD_ASPECT, DAYS, motionSpec } from '../config';
 import { getDay } from '../content';
 import { prefersReducedMotion } from '../reducedMotion';
+import { hs } from '../scene/heart/state';
 import { useStore } from '../store';
 import { OPEN_BUTTON_ID } from './Controls';
 import { EmbedsLive } from './Media';
@@ -96,6 +97,7 @@ export function Card({ day }: { day: number }) {
     };
 
     async function flyOut() {
+      hs.landed = null;
       if (prefersReducedMotion()) {
         opacity.set(0);
         scale.set(0.92);
@@ -135,15 +137,30 @@ export function Card({ day }: { day: number }) {
           goFlat(false);
         }
         const to = ornament();
-        const spin = { duration: motionSpec.flyBackSeconds, ease: [0.5, 0, 0.75, 0.6] } as const;
-        await run(
+        const T = motionSpec.flyBackSeconds;
+        const inHeart = useStore.getState().heart;
+        // Leaves already moving (the turn away hands over mid-spin), then slows to settle on its ornament or
+        // pane rather than striking it at full speed.
+        const spin = { duration: T, ease: [0.3, 0.25, 0.2, 1] } as const;
+        const flights = [
           animate(x, to.x, spin),
           animate(y, to.y, spin),
           animate(scale, to.scale, spin),
-          // From the front: half a turn and more, landing on the back. After reading: on round to the front.
-          animate(rotateY, wasFlat ? 720 : 540, spin),
-          animate(rotateZ, -8, spin),
-        );
+          // On the tree, from the front: half a turn and more, landing on the back; after reading, on round
+          // to the front. In the heart the pane shows the card's face, so it goes home face up, upright, and
+          // without a spin: straight back from the front, a quarter turn from the message.
+          animate(rotateY, inHeart ? (wasFlat ? 360 : 0) : wasFlat ? 720 : 540, spin),
+          animate(rotateZ, inHeart ? 0 : -8, spin),
+        ];
+        // As it lands it melts into its ornament, or into its pane, which shows its card again underneath.
+        const melt = { duration: T * 0.35, delay: T * 0.65, ease: 'easeInOut' } as const;
+        flights.push(animate(opacity, 0, melt));
+        if (inHeart) {
+          const day = useStore.getState().openDay;
+          const timer = setTimeout(() => (hs.landed = day), melt.delay * 1000);
+          controls.push({ stop: () => clearTimeout(timer) });
+        }
+        await run(...flights);
       }
       if (!live) return;
       useStore.getState().finishClose();

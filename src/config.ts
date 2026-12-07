@@ -110,7 +110,7 @@ export const motionSpec = {
   flyOut: { type: 'spring', stiffness: 120, damping: 18 } as const,
   flipSeconds: 0.7,
   shrinkSeconds: 0.18,
-  flyBackSeconds: 0.45,
+  flyBackSeconds: 0.6,
 };
 
 export const palette = {

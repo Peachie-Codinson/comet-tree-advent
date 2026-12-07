@@ -499,7 +499,8 @@ export default function Heart() {
     turnFrom.copy(m.q).multiply(HOME_INV);
     hs.turn = [turnFrom.x, turnFrom.y, turnFrom.z, turnFrom.w];
     // The card that is out is gone from its pane until it comes back and lands.
-    model.tick(dt, state.clock.elapsedTime, open, m.focus, s.phase !== 'browsing' ? s.openDay : null);
+    const away = s.phase !== 'browsing' && hs.landed !== s.openDay ? s.openDay : null;
+    model.tick(dt, state.clock.elapsedTime, open, m.focus, away);
 
     // The camera: from wherever the tree left it, in to frame the heart.
     const tan = Math.tan((camera.fov * Math.PI) / 360);

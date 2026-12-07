@@ -111,6 +111,8 @@ const GLOW_SIZE = 1.1;
 const BEAT = 0.35;
 /** The light while a day is focused, so the pane in front holds the eye. */
 const FOCUS_DIM = 0.3;
+/** How fast a landed card's face comes back on its pane (per second, eased): about as fast as the flier fades. */
+const CARD_FADE_IN = 14;
 /**
  * Closed, the light is drawn over the glass, to shine through it like a lantern. Open, it is drawn among the
  * cards instead, so a card in front hides it; and its glow is softer, to light the cards, not cover them.
@@ -159,6 +161,8 @@ export interface Pane {
   cardH: number;
   lift: number;
   liftTo: number;
+  /** How much of the card shows on the pane, 0 to 1: it fades back in as its card lands from a flight. */
+  shown: number;
   card: Texture | null;
 }
 
@@ -410,7 +414,7 @@ export function buildHeart(envMap: Texture | null) {
       .add(right.clone().multiplyScalar(x0 * s))
       .add(up.clone().multiplyScalar(y0 * s))
       .add(d.n.clone().multiplyScalar(LIFT));
-    return { ...d, g, mesh, cardMesh, out, cardUp, cardAt, cardH: H, lift: 0, liftTo: 0, card: null };
+    return { ...d, g, mesh, cardMesh, out, cardUp, cardAt, cardH: H, lift: 0, liftTo: 0, shown: 1, card: null };
   });
   const byDay = (day: number) => panes[day - 1];
 
@@ -530,9 +534,10 @@ export function buildHeart(envMap: Texture | null) {
       p.mesh.material.thickness = 0.12 * (1 - 0.8 * p.lift);
       const dim = (focus != null && focus !== p.day) || (open < 0.5 && anyLift && !p.liftTo) ? 0.45 : 1;
       u.uDim.value += (dim - u.uDim.value) * k;
+      p.shown = p.day === away ? 0 : p.shown + (1 - p.shown) * (1 - Math.exp(-dt * CARD_FADE_IN));
       p.cardMesh.visible = p.lift > 0.5 && !!p.card?.image && p.day !== away;
       p.cardMesh.position.copy(p.n).multiplyScalar(LIFT * p.lift - 0.012);
-      p.cardMesh.material.color.setScalar(Math.min(1, (p.lift - 0.5) * 2.2));
+      p.cardMesh.material.color.setScalar(Math.min(1, (p.lift - 0.5) * 2.2) * p.shown);
     }
   }
 

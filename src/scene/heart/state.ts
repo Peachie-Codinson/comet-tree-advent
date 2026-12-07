@@ -25,6 +25,8 @@ export const hs = {
    * so the heart stays put against the stars and turning the heart turns the sky.
    */
   turn: [0, 0, 0, 1] as [number, number, number, number],
+  /** The day whose card, flying home, has reached its pane: the pane shows it again as the flier fades. */
+  landed: null as number | null,
   /** A day's card on screen, for the card's flight out and back. 25 is the light. */
   rectOf: null as ((day: number) => FlyRect) | null,
 };
