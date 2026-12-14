@@ -24,6 +24,6 @@ describe('heartstrings', () => {
   });
 
   it('lists a topic’s days in order', () => {
-    expect(daysOf('food')).toBe('3, 5, 8 and 9');
+    expect(daysOf('vietnam')).toBe('5, 6 and 8');
   });
 });
