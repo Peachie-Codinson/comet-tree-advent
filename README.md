@@ -51,6 +51,11 @@ and Ten of Swords, converted from the scans
 in `content/Cards-png/` by `npm run cards`, which also makes the card back (`content/card-back.webp`) from
 `cardback_2.jpg` or `cardback.jpg`. That folder is not committed. Day 25, The Heart, is a vector card drawn by `npm run deck` (`scripts/make-deck.mjs`); `npm run deck -- --options` also draws alternative designs for it into `docs/card-25-options/`. The messages are still placeholders. `npm run placeholders` recreates only missing files.
 
+The heartstrings inside the day-25 heart come from `content/heartstrings.json`: each topic is one word with the days
+it runs through, in order, and each neighbouring pair of those days is joined by a string. A string carries every topic
+that joins its two days. Hover a string (or tap it on a phone) to light up one topic's strings and name its days; a
+string with several topics shows each in turn.
+
 ## Check your work
 
 | Address | What it does |

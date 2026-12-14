@@ -68,6 +68,11 @@ interface State {
   heartSpin: boolean;
   /** Bumped by the Home button: the heart turns back to face you. */
   heartHomeAt: number;
+  /**
+   * A heartstring under the pointer (or tapped): which string (an index into TIES in heartstrings.ts) and the
+   * one of its words being shown. A string with several words shows each in turn.
+   */
+  heartTopic: { tie: number; word: string } | null;
   /** The 3D scene is up, so the star can open into the heart. Without it, the star opens its card. */
   canHeart: boolean;
   /** The real December 25 has come where the viewer is (see heartTime.ts), not just the phone's date. */
@@ -92,6 +97,7 @@ interface State {
   focusHeart(day: number | null): void;
   setHeartSpin(on: boolean): void;
   heartHome(): void;
+  setHeartTopic(topic: { tie: number; word: string } | null): void;
   /** Open a day's card from the heart, flying out of its pane. */
   openCard(day: number, rect: FlyRect): void;
   beginOpen(day: number, rect: FlyRect): void;
@@ -129,6 +135,7 @@ export const useStore = create<State>()(
       heartFocus: null,
       heartSpin: false,
       heartHomeAt: 0,
+      heartTopic: null,
       canHeart: false,
       heartTime: false,
 
@@ -176,19 +183,23 @@ export const useStore = create<State>()(
         set({ heart: true, heartOpen: false, heartFocus: null, heartSpin: false, pendingOpen: null, zoomed: false });
       },
       leaveHeart() {
-        if (get().heart) set({ heart: false, heartOpen: false, heartFocus: null, heartSpin: false });
+        if (get().heart) set({ heart: false, heartOpen: false, heartFocus: null, heartSpin: false, heartTopic: null });
       },
       setHeartOpen(open) {
         if (get().heart && open !== get().heartOpen) set({ heartOpen: open, heartFocus: null });
       },
       focusHeart(day) {
-        if (get().heart && !get().heartSpin && day !== get().heartFocus) set({ heartFocus: day });
+        if (get().heart && !get().heartSpin && day !== get().heartFocus) set({ heartFocus: day, heartTopic: null });
       },
       setHeartSpin(on) {
-        if (get().heart && on !== get().heartSpin) set({ heartSpin: on, heartFocus: null });
+        if (get().heart && on !== get().heartSpin) set({ heartSpin: on, heartFocus: null, heartTopic: null });
       },
       heartHome() {
         if (get().heart) set({ heartSpin: false, heartFocus: null, heartHomeAt: get().heartHomeAt + 1 });
+      },
+      setHeartTopic(topic) {
+        const was = get().heartTopic;
+        if (topic?.tie !== was?.tie || topic?.word !== was?.word) set({ heartTopic: topic });
       },
       openCard(day, rect) {
         const s = get();
