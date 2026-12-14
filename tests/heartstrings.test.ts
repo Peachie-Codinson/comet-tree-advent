@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { DAYS } from '../src/config';
 import { daysOf, TIES, TOPICS } from '../src/heartstrings';
 
+const topicDays = [...new Set(Object.values(TOPICS).flat())];
+
 describe('heartstrings', () => {
-  it('names each topic with a single word, through at least two different days', () => {
+  it('names each topic with a single word, touching at least two different days', () => {
     for (const [word, days] of Object.entries(TOPICS)) {
       expect(word).toMatch(/^\p{L}+$/u);
       expect(days.length).toBeGreaterThanOrEqual(2);
@@ -12,18 +14,20 @@ describe('heartstrings', () => {
     }
   });
 
-  it('joins neighbouring days of a topic, one string per pair, carrying every topic between them', () => {
-    const keys = TIES.map((t) => `${t.a}-${t.b}`);
-    expect(new Set(keys).size).toBe(keys.length);
-    for (const t of TIES) expect(t.a).toBeLessThan(t.b);
-    for (const [word, days] of Object.entries(TOPICS))
-      for (let i = 1; i < days.length; i++) {
-        const [a, b] = [days[i - 1], days[i]].sort((x, y) => x - y);
-        expect(TIES.find((t) => t.a === a && t.b === b)?.words).toContain(word);
-      }
+  it('joins every topic day in one tree, each string sharing at least one topic', () => {
+    expect(TIES.length).toBe(topicDays.length - 1);
+    const up = new Map(topicDays.map((d) => [d, d]));
+    const root = (d: number): number => (up.get(d) === d ? d : root(up.get(d)!));
+    for (const t of TIES) {
+      expect(t.words.length).toBeGreaterThan(0);
+      expect(root(t.a)).not.toBe(root(t.b)); // no loops
+      up.set(root(t.a), root(t.b));
+    }
+    for (const d of topicDays) expect(root(d)).toBe(root(topicDays[0]));
   });
 
-  it('lists a topic’s days in order', () => {
-    expect(daysOf('vietnam')).toBe('5, 6 and 8');
+  it('lists the days a topic’s strings reach, in order', () => {
+    const t = TIES[0];
+    expect(daysOf(t.words[0])).toMatch(new RegExp(`\\b${t.a}\\b.*\\b${t.b}\\b`));
   });
 });

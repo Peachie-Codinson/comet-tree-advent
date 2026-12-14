@@ -35,6 +35,9 @@ const WHEEL_GAP_MS = 220;
 const HOLD_STILL_PX = 6;
 /** How near the pointer must pass to a heartstring to pick it, in CSS pixels. */
 const STRING_PICK_PX = 9;
+/** The light at the center can be picked this far from it: in heart units, and at least this many CSS pixels. */
+const NODE_PICK_R = 0.13;
+const NODE_PICK_PX = 26;
 /** A string with several words shows each for this long, in turn. */
 const WORD_S = 1.8;
 
@@ -138,9 +141,14 @@ export default function Heart() {
       shiftTo: new Vector3(),
       dist: 0,
       focus: null as number | null,
-      /** The heartstring under the mouse, or last tapped, and when it was picked (for its words' turns). */
-      string: null as number | null,
-      stringAt: 0,
+      /** The heartstring under the mouse, and the one clicked or tapped, which stays lit until let go. */
+      hover: null as number | null,
+      pin: null as number | null,
+      /** A string just let go by clicking it: it stays dark under the mouse until the mouse leaves it. */
+      muted: null as number | null,
+      /** The string whose topic is shown (the hovered one, else the pinned one), and since when. */
+      shown: null as number | null,
+      shownAt: 0,
     }),
     [],
   );
@@ -154,21 +162,38 @@ export default function Heart() {
   // Pick and place, for taps and for the card's flight.
   useEffect(() => {
     const ray = new Raycaster();
+    const w = new Vector3();
+    /** The nearest glass under a point, if any. */
+    const glassAt = (x: number, y: number) => {
+      ray.setFromCamera(new Vector2((x / size.width) * 2 - 1, -(y / size.height) * 2 + 1), camera);
+      return ray.intersectObjects(model.panes.map((p) => p.mesh))[0];
+    };
+    /**
+     * The light at the center is under a point when the point is within a generous circle round it on screen
+     * (never smaller than NODE_PICK_PX) and no glass is in front of it there. It then wins over the strings,
+     * which all pass close by it.
+     */
+    const nodeAt = (x: number, y: number, glass: number) => {
+      model.node.getWorldPosition(w);
+      const depth = w.distanceTo(camera.position);
+      if (glass < depth) return false;
+      const px = size.height / (2 * Math.tan((camera.fov * Math.PI) / 360));
+      const r = Math.max(NODE_PICK_PX, (NODE_PICK_R * model.root.scale.x * px) / Math.max(depth, 0.1));
+      w.project(camera);
+      return Math.hypot((w.x * 0.5 + 0.5) * size.width - x, (-w.y * 0.5 + 0.5) * size.height - y) <= r;
+    };
     hs.pick = (x, y) => {
       if (heartView() < 0.95) return null;
-      ray.setFromCamera(new Vector2((x / size.width) * 2 - 1, -(y / size.height) * 2 + 1), camera);
-      // Open, the light can be tapped through the gaps; closed, the glass is in the way.
-      if (hs.open > 0.6 && ray.intersectObject(model.nodeHit).length) return 'node';
-      const hits = ray.intersectObjects(model.panes.map((p) => p.mesh));
-      return hits.length ? (hits[0].object.userData.day as number) : null;
+      const glass = glassAt(x, y);
+      if (nodeAt(x, y, glass?.distance ?? Infinity)) return 'node';
+      return glass ? (glass.object.userData.day as number) : null;
     };
     // A string is too thin to hit with a ray: it is found by how near it passes on screen, and only counts
-    // where it is nearer than the glass there.
-    const w = new Vector3();
+    // where it is nearer than the glass there, and not over the light.
     hs.pickString = (x, y) => {
       if (heartView() < 0.95) return null;
-      ray.setFromCamera(new Vector2((x / size.width) * 2 - 1, -(y / size.height) * 2 + 1), camera);
-      const glass = ray.intersectObjects(model.panes.map((p) => p.mesh))[0]?.distance ?? Infinity;
+      const glass = glassAt(x, y)?.distance ?? Infinity;
+      if (nodeAt(x, y, glass)) return null;
       const toPx = (p: Vector3) => {
         w.copy(p).applyMatrix4(model.body.matrixWorld);
         const depth = w.distanceTo(camera.position);
@@ -254,11 +279,6 @@ export default function Heart() {
     const onStage = (e: Event) => !!(e.target as Element).closest?.('.stage');
 
     let press: { id: number; x: number; y: number; lx: number; ly: number; lt: number; moved: boolean } | null = null;
-    /** Picks out a heartstring's topic (or lets it go, with null). */
-    const holdString = (i: number | null) => {
-      if (i !== m.string) m.stringAt = performance.now();
-      m.string = i;
-    };
     function down(e: PointerEvent) {
       if (!touchable() || !onStage(e) || e.button !== 0 || press || hs.pinch != null) return;
       press = { id: e.pointerId, x: e.clientX, y: e.clientY, lx: e.clientX, ly: e.clientY, lt: performance.now(), moved: false };
@@ -272,9 +292,10 @@ export default function Heart() {
           const stage = (e.target as Element).closest<HTMLElement>('.stage')!;
           // A heartstring under the mouse shows its topic for as long as the mouse stays on it.
           const str = touchable() && store().heartFocus == null ? (hs.pickString?.(e.clientX, e.clientY) ?? null) : null;
-          holdString(str);
-          stage.style.cursor = touchable() && str == null && hs.pick?.(e.clientX, e.clientY) ? 'pointer' : '';
-        } else if (e.pointerType === 'mouse') holdString(null);
+          if (str !== m.muted) m.muted = null;
+          m.hover = str === m.muted ? null : str;
+          stage.style.cursor = touchable() && (str != null || hs.pick?.(e.clientX, e.clientY)) ? 'pointer' : '';
+        } else if (e.pointerType === 'mouse') m.hover = null;
         return;
       }
       if (e.pointerId !== press.id || hs.pinch != null) return;
@@ -308,10 +329,20 @@ export default function Heart() {
         return;
       }
       if (!touchable()) return;
-      // A tap on a heartstring shows its topic (a finger has no hover); a tap anywhere else lets it go.
+      // A click on a heartstring keeps its topic lit; clicking it again, or anything else, or nothing, lets it go.
       const str = store().heartFocus == null ? (hs.pickString?.(e.clientX, e.clientY) ?? null) : null;
-      holdString(str);
-      if (str == null) tap(hs.pick?.(e.clientX, e.clientY) ?? null);
+      if (str != null) {
+        m.pin = m.pin === str ? null : str;
+        // Let go, it goes dark at once, though the mouse is still on it, until the mouse leaves it. (A finger
+        // has no hover at all: a tapped string shows only while it is pinned.)
+        if (m.pin == null || e.pointerType !== 'mouse') {
+          m.hover = null;
+          m.muted = e.pointerType === 'mouse' ? str : null;
+        }
+        return;
+      }
+      m.pin = null;
+      tap(hs.pick?.(e.clientX, e.clientY) ?? null);
     }
     function cancel() {
       press = null;
@@ -551,12 +582,18 @@ export default function Heart() {
     hs.turn = [turnFrom.x, turnFrom.y, turnFrom.z, turnFrom.w];
     // The card that is out is gone from its pane until it comes back and lands.
     const away = s.phase !== 'browsing' && hs.landed !== s.openDay ? s.openDay : null;
-    // The picked heartstring's topic: one of its words at a time, each for WORD_S, round and round.
-    if (m.string != null && (m.focus != null || s.heartSpin || !s.heart)) m.string = null;
+    // The shown heartstring's topic (hovered, else pinned): one of its words at a time, each for WORD_S, round
+    // and round. A focused pane, Rotate or leaving lets go of both.
+    if (m.focus != null || s.heartSpin || !s.heart) m.hover = m.pin = null;
+    const shown = m.hover ?? m.pin;
+    if (shown !== m.shown) {
+      m.shown = shown;
+      m.shownAt = performance.now();
+    }
     let topic: { tie: number; word: string } | null = null;
-    if (m.string != null) {
-      const { words } = model.strings[m.string];
-      topic = { tie: m.string, word: words[Math.floor((performance.now() - m.stringAt) / 1000 / WORD_S) % words.length] };
+    if (shown != null) {
+      const { words } = model.strings[shown];
+      topic = { tie: shown, word: words[Math.floor((performance.now() - m.shownAt) / 1000 / WORD_S) % words.length] };
     }
     s.setHeartTopic(topic);
     model.tick(dt, state.clock.elapsedTime, open, m.focus, away, topic?.word ?? null);
