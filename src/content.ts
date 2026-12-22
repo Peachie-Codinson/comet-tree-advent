@@ -31,8 +31,8 @@ export interface Day extends DayFile {
   color: string;
 }
 
-/** File NN.md shown as day `day`. */
-function load(n: number, day = n): Day {
+/** File NN.md (or the named one) shown as day `day`. */
+function load(n: number | string, day = Number(n)): Day {
   const file = files[`../content/days/${String(n).padStart(2, '0')}.md`];
   return { ...file, day, artUrl: art[`../content/${file.art}`], color: accentFor(day, file.accent) };
 }
@@ -47,8 +47,19 @@ export const getDay = (day: number) => days[day - 1];
  */
 export const finale: Day = load(DAYS + 1, DAYS);
 
-/** The card for a day: the star's real message once `real` (the store's heartTime). */
-export const cardFor = (day: number, real: boolean) => (day === DAYS && real ? finale : getDay(day));
+/** The day about the project. 23.md leaves the heart out; 23_new.md, if it is there, follows once it has been seen. */
+export const PROJECT_DAY = 23;
+export const reveal = '../content/days/23_new.md' in files ? load('23_new', PROJECT_DAY) : undefined;
+
+/**
+ * The card for a day: the star's real message once `real` (the store's heartTime), and day 23's reveal once
+ * the heart has also been `seen`, so opening day 23 first on Christmas gives nothing away.
+ */
+export function cardFor(day: number, real: boolean, seen = false) {
+  if (real && day === DAYS) return finale;
+  if (real && seen && day === PROJECT_DAY && reveal) return reveal;
+  return getDay(day);
+}
 
 const preloaded = new Set<number>();
 /** Today's art and its neighbors. Everything else loads when it is needed. */

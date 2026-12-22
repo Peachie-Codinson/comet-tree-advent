@@ -14,7 +14,7 @@ const raw = import.meta.glob<string>(['../../content/days/*.md', '../../content/
 });
 const split = fm as unknown as (text: string) => { attributes: unknown; body: string };
 
-/** "template" or "1" to "26" (26: the star's real message). */
+/** "template", "1" to "26" (26: the star's real message), or "23_new" (day 23 after the heart). */
 type Source = string;
 const fileOf = (source: Source) =>
   source === 'template' ? 'content/TEMPLATE.md' : `content/days/${source.padStart(2, '0')}.md`;
@@ -38,7 +38,7 @@ function render(text: string, source: Source): { day?: Day; problems: string[] }
     const problems = bodyProblems(file.body, hasMedia).map((p) => `${name}: ${p}`);
     const url = artUrl(file.art);
     if (!url) problems.unshift(`${name}: "art" points to content/${file.art}, which is not an image in content/art/`);
-    const n = source === 'template' ? 0 : Math.min(DAYS, Number(source)); // 26.md previews as the star
+    const n = source === 'template' ? 0 : Math.min(DAYS, parseInt(source, 10)); // 26.md previews as the star
     return { day: { ...file, day: n, artUrl: url ?? '', color: accentFor(Math.max(1, n), file.accent) }, problems };
   } catch (e) {
     return { problems: [(e as Error).message.split('\n')[0]] };
@@ -100,6 +100,7 @@ export default function Editor({ onClose }: { onClose(): void }) {
                 days/{String(i + 1).padStart(2, '0')}.md{i === DAYS ? ' (the real day 25)' : ''}
               </option>
             ))}
+            {original('23_new') && <option value="23_new">days/23_new.md (day 23 after the heart)</option>}
           </select>
           <button type="button" onClick={copy}>
             {copied ? 'Copied' : 'Copy'}

@@ -66,10 +66,12 @@ arrow keys step through the panes and Enter opens one.
 
 **Look.** Panes seen from inside (the far side) are dimmed to 68%, the glass has only soft glints, and the backs of
 the cards are dark, so the near side leads. The heartstrings run from face to face, a dim thread when closed and a
-soft glow when open; the lines from the light to every pane are gone.
+soft glow when open; the lines from the light to every pane are gone. Which days they join, and the topic words they
+carry, come from `content/heartstrings.json` (one tree, picked by `npm run strings`), not from front matter as in
+section 6. Hovering a string lights its topic; clicking keeps it lit.
 
 **Code.** `src/scene/heart/`: `model.ts` builds the panes, cards, light and heartstrings (plain three.js), with each
-pane's color, its card's fit and the heartstrings' pairs written out as constants; `Heart.tsx` places it on the
+pane's color and its card's fit written out as constants; `Heart.tsx` places it on the
 star, moves the camera, and takes the input while the heart is in front; `state.ts` holds the per-frame values the
 camera, star, sky and bloom read. `src/scene/treeFade.ts` lets the tree's materials fade. `heart.json` comes from
 `scripts/make_heart_gem.py`. The calendar draws without tone mapping, so the glass and cards apply the ACES curve in

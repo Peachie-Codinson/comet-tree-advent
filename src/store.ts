@@ -108,6 +108,9 @@ interface State {
   setView(view: View): void;
 }
 
+/** The reader has been to the heart: they are in it now, or have opened the light at its center. */
+export const hasSeenHeart = (s: { heart: boolean; opened: number[] }) => s.heart || s.opened.includes(DAYS);
+
 export const isCardUp = (p: Phase) => p !== 'intro' && p !== 'browsing' && p !== 'dragging';
 
 const unlocked = currentUnlocked();

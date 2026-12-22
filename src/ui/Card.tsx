@@ -8,7 +8,7 @@ import { CARD_ASPECT, DAYS, motionSpec } from '../config';
 import { cardFor } from '../content';
 import { prefersReducedMotion } from '../reducedMotion';
 import { hs } from '../scene/heart/state';
-import { useStore } from '../store';
+import { hasSeenHeart, useStore } from '../store';
 import { OPEN_BUTTON_ID } from './Controls';
 import { EmbedsLive } from './Media';
 import { Front, Message } from './Reader';
@@ -66,7 +66,8 @@ export function Card({ day }: { day: number }) {
   const flatRef = useRef(false);
   const panel = useRef<HTMLDivElement>(null);
   const real = useStore((s) => s.heartTime);
-  const data = cardFor(day, real);
+  const seen = useStore(hasSeenHeart);
+  const data = cardFor(day, real, seen);
 
   const x = useMotionValue(0);
   const y = useMotionValue(0);
@@ -367,7 +368,8 @@ function Panel({ ref, day, width, height, opacity, shown, onSwipe }: PanelProps)
   const pullUp = useTransform(pull, (v) => -v);
   // Parsed once: the panel re-renders on every phase change, and Markdown is the costly part.
   const real = useStore((s) => s.heartTime);
-  const message = useMemo(() => <Message day={cardFor(day, real)} />, [day, real]);
+  const seen = useStore(hasSeenHeart);
+  const message = useMemo(() => <Message day={cardFor(day, real, seen)} />, [day, real, seen]);
 
   const measure = () => {
     const el = scroller.current;

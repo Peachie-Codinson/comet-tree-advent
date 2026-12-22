@@ -19,7 +19,7 @@ describe('heart clock', () => {
 
 describe("the star's card", async () => {
   (globalThis as unknown as { location: { search: string } }).location ??= { search: '' };
-  const { cardFor, getDay } = await import('../src/content');
+  const { cardFor, getDay, reveal } = await import('../src/content');
   it('shows 25.md until the real day, then 26.md as day 25', () => {
     expect(cardFor(25, false)).toBe(getDay(25));
     expect(cardFor(25, false).body).toContain('reached the end');
@@ -27,5 +27,12 @@ describe("the star's card", async () => {
     expect(real.day).toBe(25);
     expect(real.body).not.toContain('reached the end');
     expect(cardFor(24, true)).toBe(getDay(24));
+  });
+  it('keeps the heart out of day 23 until the real day, and until it has been seen', () => {
+    expect(cardFor(23, false, true)).toBe(getDay(23));
+    expect(cardFor(23, true, false)).toBe(getDay(23));
+    // 23_new.md may not be there yet; day 23 then stays as it is.
+    expect(cardFor(23, true, true)).toBe(reveal ?? getDay(23));
+    expect(cardFor(23, true, true).day).toBe(23);
   });
 });
