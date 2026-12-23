@@ -16,12 +16,14 @@ import {
   Float32BufferAttribute,
   Group,
   HemisphereLight,
+  InstancedBufferAttribute,
+  InstancedBufferGeometry,
   Mesh,
   MeshBasicMaterial,
   MeshPhysicalMaterial,
   Object3D,
   PointLight,
-  QuadraticBezierCurve3,
+  ShaderMaterial,
   Quaternion,
   SphereGeometry,
   Sprite,
@@ -29,13 +31,12 @@ import {
   SRGBColorSpace,
   Texture,
   TextureLoader,
-  TubeGeometry,
   Vector3,
 } from 'three';
 import { CARD_ASPECT } from '../../config';
 import { getDay } from '../../content';
-import { TIES } from '../../heartstrings';
 import heart from './heart.json';
+import { roomFor, sagOf, STRINGS } from './strings';
 
 /**
  * Each day's glass, days 1 to 24: ten hues pulled from photos of real stained glass, made pastel, and
@@ -90,9 +91,8 @@ export const SPREAD = 0.62;
 /** The heartstrings: a dim warm thread when closed, glowing softly when the heart is open. */
 const STRING_DIM = new Color(0.62, 0.4, 0.16);
 const STRING_GLOW = new Color(1.0, 0.62, 0.36);
-/** A topic picked out: its strings run bright (past 1, so the bloom catches them), the rest fade back. */
-const STRING_HOT = new Color(2.4, 1.7, 1.05);
-const STRING_REST = 0.18;
+/** Half a string's thickness. */
+const STRING_R = 0.006;
 /**
  * The light at the center is a star, warm white like the one on the tree: a bright core and short rays inside a
  * soft yellow glow, kept gentle so it lights the heart without taking it over. NODE is the small bead, CORE the
@@ -449,26 +449,86 @@ export function buildHeart(envMap: Texture | null) {
   nodeLight.position.copy(AV);
   body.add(nodeLight);
 
-  // ---------- heartstrings: threads tying days across the inside, from face to face ----------
-  // Each string carries the topics (words) that join its two days; see src/heartstrings.ts.
-  const strings = TIES.map((tie) => {
-    const mesh = new Mesh(new BufferGeometry(), new MeshBasicMaterial({ color: STRING_DIM.clone() }));
-    body.add(mesh);
-    /** level: 1 as usual, toward 2 when its topic is shown, toward STRING_REST when another topic is. */
-    return { ...tie, mesh, pts: [] as Vector3[], level: 1 };
+  // ---------- heartstrings: slack threads across the inside, from face to face ----------
+  // One flat ribbon, always turned to the camera, drawn once per string. The GPU bends it from its two ends and
+  // how it hangs, so turning the heart rebuilds nothing.
+  const STEPS = 40;
+  const ribbon = new InstancedBufferGeometry();
+  const along: number[] = [];
+  const weave: number[] = [];
+  for (let i = 0; i <= STEPS; i++) {
+    along.push(i / STEPS, -1, 0, i / STEPS, 1, 0);
+    if (i < STEPS) weave.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2);
+  }
+  ribbon.setAttribute('position', new Float32BufferAttribute(along, 3));
+  ribbon.setIndex(weave);
+  ribbon.instanceCount = STRINGS.length;
+  const perString = (name: string) => {
+    const attr = new InstancedBufferAttribute(new Float32Array(STRINGS.length * 3), 3);
+    ribbon.setAttribute(name, attr);
+    return attr;
+  };
+  const ends = [perString('aFrom'), perString('aTo')];
+  const sags = perString('aSag');
+  const stringMat = new ShaderMaterial({
+    uniforms: { uColor: { value: STRING_DIM.clone() }, uR: { value: STRING_R } },
+    side: DoubleSide,
+    vertexShader: /* glsl */ `
+      attribute vec3 aFrom;
+      attribute vec3 aTo;
+      attribute vec3 aSag;
+      uniform float uR;
+      void main() {
+        float t = position.x;
+        vec4 p = modelViewMatrix * vec4(mix(aFrom, aTo, t) + aSag * (4.0 * t * (1.0 - t)), 1.0);
+        vec3 run = mat3(modelViewMatrix) * (aTo - aFrom + aSag * (4.0 - 8.0 * t));
+        vec3 side = cross(run, p.xyz);
+        p.xyz += side * (position.y * uR * length(modelViewMatrix[0].xyz) / max(length(side), 1e-6));
+        gl_Position = projectionMatrix * p;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform vec3 uColor;
+      void main() {
+        gl_FragColor = vec4(uColor, 1.0);
+        #include <colorspace_fragment>
+      }`,
   });
+  const strings = new Mesh(ribbon, stringMat);
+  strings.frustumCulled = false; // its real shape is only known to the GPU
+  body.add(strings);
   /** Where a string meets its pane: on the glass, lifted with it when the heart opens. */
-  const end = (p: Pane, open: number) => p.c.clone().add(p.n.clone().multiplyScalar(LIFT * open - 0.012)).add(p.g.position);
+  const end = (p: Pane, open: number) => p.c.clone().add(p.n.clone().multiplyScalar(LIFT * open - 0.012)).add(p.out.clone().multiplyScalar(open * SPREAD * R));
+  const shut = STRINGS.map(([a, b]) => [end(byDay(a), 0), end(byDay(b), 0)] as const);
+  /** How long each string's straight line is, as the panes stand now. */
+  const spans = STRINGS.map(() => 0);
   function restring(open: number) {
-    for (const st of strings) {
-      const pa = end(byDay(st.a), open);
-      const pb = end(byDay(st.b), open);
-      const curve = new QuadraticBezierCurve3(pa, pa.clone().add(pb).multiplyScalar(0.5).lerp(AV, 0.6), pb);
-      st.mesh.geometry.dispose();
-      st.mesh.geometry = new TubeGeometry(curve, 40, 0.006, 6, false);
-      // Its middle line, in the body's space, to find it under the pointer by how it looks on screen.
-      st.pts = curve.getPoints(24);
-    }
+    STRINGS.forEach(([a, b], i) => {
+      const from = end(byDay(a), open);
+      const to = end(byDay(b), open);
+      ends[0].setXYZ(i, from.x, from.y, from.z);
+      ends[1].setXYZ(i, to.x, to.y, to.z);
+      spans[i] = from.distanceTo(to);
+    });
+    for (const e of ends) e.needsUpdate = true;
+    stringMat.uniforms.uColor.value.copy(STRING_DIM).lerp(STRING_GLOW, open);
+  }
+  const down = new Vector3();
+  const hungAt = new Quaternion();
+  let hungOpen = -1;
+  /** Hangs the strings down the screen, however the heart is turned. Closed, they stay inside the glass. */
+  function hang(open: number) {
+    if (open === hungOpen && spin.quaternion.equals(hungAt)) return;
+    hungOpen = open;
+    hungAt.copy(spin.quaternion);
+    down.set(0, -1, 0).applyQuaternion(hungAt.clone().invert());
+    STRINGS.forEach(([, , slack], i) => {
+      const [from, to] = shut[i];
+      const want = sagOf(from.distanceTo(to), slack);
+      const free = sagOf(spans[i], slack);
+      const sag = open < 1 ? roomFor(days, from, to, down, want) * (1 - open) + free * open : free;
+      sags.setXYZ(i, down.x * sag, down.y * sag, down.z * sag);
+    });
+    sags.needsUpdate = true;
   }
 
   /** Each pane's card, once it has started loading: settles when its picture has arrived. */
@@ -499,27 +559,15 @@ export function buildHeart(envMap: Texture | null) {
     if (open === laidOut) return;
     for (const p of panes) p.g.position.copy(p.out).multiplyScalar(open * SPREAD * R);
     restring(open);
+    hang(open);
     laidOut = open;
   }
   layout(0);
 
-  /**
-   * Eases each pane's lift and dim, and beats the light. `away` is the day whose card is out of its pane.
-   * `topic`, a word shown from a hovered string: its strings and their days stand out, the rest fade back.
-   */
+  /** Eases each pane's lift and dim, beats the light and hangs the strings. `away` is the day whose card is out of its pane. */
   let dimmed = 1;
-  function tick(dt: number, time: number, open: number, focus: number | null, away: number | null, topic: string | null = null) {
-    const kStr = 1 - Math.exp(-dt * 9);
-    const lit = new Set<number>();
-    for (const st of strings) {
-      const on = topic != null && st.words.includes(topic);
-      if (on) lit.add(st.a).add(st.b);
-      const want = topic == null ? 1 : on ? 2 : STRING_REST;
-      st.level += (want - st.level) * kStr;
-      const c = st.mesh.material.color.copy(STRING_DIM).lerp(STRING_GLOW, open);
-      if (st.level > 1) c.lerp(STRING_HOT, st.level - 1);
-      else c.multiplyScalar(st.level);
-    }
+  function tick(dt: number, time: number, open: number, focus: number | null, away: number | null) {
+    hang(open);
     const k = 1 - Math.exp(-dt * 7);
     const beat = time % 1;
     const pulse =
@@ -547,8 +595,7 @@ export function buildHeart(envMap: Texture | null) {
       u.uLift.value = p.lift;
       p.mesh.material.roughness = 0.14 * (1 - p.lift);
       p.mesh.material.thickness = 0.12 * (1 - 0.8 * p.lift);
-      const dim =
-        (focus != null && focus !== p.day) || (open < 0.5 && anyLift && !p.liftTo) || (topic != null && !lit.has(p.day)) ? 0.45 : 1;
+      const dim = (focus != null && focus !== p.day) || (open < 0.5 && anyLift && !p.liftTo) ? 0.45 : 1;
       u.uDim.value += (dim - u.uDim.value) * k;
       p.shown = p.day === away ? 0 : p.shown + (1 - p.shown) * (1 - Math.exp(-dt * CARD_FADE_IN));
       p.cardMesh.visible = p.lift > 0.5 && !!p.card?.image && p.day !== away;
@@ -569,5 +616,5 @@ export function buildHeart(envMap: Texture | null) {
     raysMap.dispose();
   }
 
-  return { root, spin, body, panes, byDay, node, nodeHit, strings, setLift, loadCards, layout, tick, dispose };
+  return { root, spin, body, panes, byDay, node, nodeHit, setLift, loadCards, layout, tick, dispose };
 }

@@ -20,8 +20,6 @@ export const hs = {
   dragging: false,
   /** The pane or the light under a point, in CSS pixels. Registered by the heart once it is up. */
   pick: null as ((x: number, y: number) => number | 'node' | null) | null,
-  /** The heartstring under a point (its index in TIES), if no glass is in front of it. */
-  pickString: null as ((x: number, y: number) => number | null) | null,
   /**
    * The heart's turn from where it first faced you, as a quaternion [x, y, z, w]. The sky turns with it,
    * so the heart stays put against the stars and turning the heart turns the sky.

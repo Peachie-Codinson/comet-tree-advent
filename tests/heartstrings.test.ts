@@ -1,33 +1,42 @@
+import { Euler, Quaternion, Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
-import { DAYS } from '../src/config';
-import { daysOf, TIES, TOPICS } from '../src/heartstrings';
+import heart from '../src/scene/heart/heart.json';
+import { glassAlong, roomFor, sagOf, STRINGS } from '../src/scene/heart/strings';
 
-const topicDays = [...new Set(Object.values(TOPICS).flat())];
+const v = (a: number[]) => new Vector3(a[0], a[1], a[2]);
+const faces = heart.days.map((d) => ({ n: v(d.normal), c: v(d.centroid), P: d.polygon.map(v) }));
+const end = (day: number) => faces[day - 1].c.clone().addScaledVector(faces[day - 1].n, -0.012);
 
 describe('heartstrings', () => {
-  it('names each topic with a single word, touching at least two different days', () => {
-    for (const [word, days] of Object.entries(TOPICS)) {
-      expect(word).toMatch(/^\p{L}+$/u);
-      expect(days.length).toBeGreaterThanOrEqual(2);
-      expect(new Set(days).size).toBe(days.length);
-      for (const d of days) expect(Number.isInteger(d) && d >= 1 && d < DAYS).toBe(true);
+  it('joins every day at least once, never the same two twice', () => {
+    expect(new Set(STRINGS.flatMap(([a, b]) => [a, b])).size).toBe(24);
+    expect(new Set(STRINGS.map(([a, b]) => [a, b].sort((x, y) => x - y).join())).size).toBe(STRINGS.length);
+    for (const [a, b, slack] of STRINGS) {
+      expect(a).not.toBe(b);
+      expect(slack).toBeGreaterThan(0);
     }
   });
 
-  it('joins every topic day in one tree, each string sharing at least one topic', () => {
-    expect(TIES.length).toBe(topicDays.length - 1);
-    const up = new Map(topicDays.map((d) => [d, d]));
-    const root = (d: number): number => (up.get(d) === d ? d : root(up.get(d)!));
-    for (const t of TIES) {
-      expect(t.words.length).toBeGreaterThan(0);
-      expect(root(t.a)).not.toBe(root(t.b)); // no loops
-      up.set(root(t.a), root(t.b));
+  it('hangs inside the closed glass, however the heart is turned', () => {
+    let hanging = 0;
+    let deepest = 0;
+    let n = 0;
+    for (let k = 0; k < 60; k++) {
+      const down = new Vector3(0, -1, 0).applyQuaternion(new Quaternion().setFromEuler(new Euler(k * 0.7, k * 1.3, k * 0.4)));
+      for (const [a, b, slack] of STRINGS) {
+        const [from, to] = [end(a), end(b)];
+        const want = sagOf(from.distanceTo(to), slack);
+        const sag = roomFor(faces, from, to, down, want);
+        expect(sag).toBeGreaterThan(0);
+        n++;
+        if (sag > want * 0.6) hanging++;
+        for (let t = 0.05; t < 1; t += 0.05) {
+          const p = from.clone().lerp(to, t);
+          deepest = Math.max(deepest, 4 * t * (1 - t) * sag - glassAlong(faces, p, down));
+        }
+      }
     }
-    for (const d of topicDays) expect(root(d)).toBe(root(topicDays[0]));
-  });
-
-  it('lists the days a topic’s strings reach, in order', () => {
-    const t = TIES[0];
-    expect(daysOf(t.words[0])).toMatch(new RegExp(`\\b${t.a}\\b.*\\b${t.b}\\b`));
+    expect(deepest).toBeLessThan(0.01);
+    expect(hanging / n).toBeGreaterThan(0.5);
   });
 });

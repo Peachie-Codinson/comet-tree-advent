@@ -1289,29 +1289,3 @@ button {
   font: 600 1.2rem var(--display);
 }
 
-/* A heartstring's topic: every word on the string, the one lit up on the heart picked out. */
-.heart-topic {
-  animation: topic-in 0.25s ease;
-}
-
-.heart-topic strong {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0 0.7rem;
-}
-
-.heart-topic strong span {
-  opacity: 0.4;
-  transition: opacity 0.3s ease;
-}
-
-.heart-topic strong span[data-on] {
-  opacity: 1;
-}
-
-@keyframes topic-in {
-  from {
-    opacity: 0;
-  }
-}

@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { DAYS } from '../config';
-import { daysOf, TIES } from '../heartstrings';
 import { isCardUp, useStore } from '../store';
 
 /** Phones and tablets pinch; everything else scrolls. */
@@ -19,7 +18,6 @@ export function HeartBar() {
   const open = useStore((s) => s.heartOpen);
   const focus = useStore((s) => s.heartFocus);
   const spin = useStore((s) => s.heartSpin);
-  const topic = useStore((s) => s.heartTopic);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
@@ -49,24 +47,10 @@ export function HeartBar() {
         </svg>
         <span>Tree</span>
       </button>
-      {topic && focus == null ? (
-        // A heartstring's topic: its words, the one shown picked out, and the days that topic runs through.
-        <p className="heart-line heart-topic" aria-live="polite" data-on={shown || undefined}>
-          <strong>
-            {TIES[topic.tie].words.map((w) => (
-              <span key={w} data-on={w === topic.word || undefined}>
-                {w}
-              </span>
-            ))}
-          </strong>
-          <span>Days {daysOf(topic.word)}</span>
-        </p>
-      ) : (
-        <p className="heart-line" aria-live="polite" data-on={((ready && shown) || focus != null) && !!line.small || undefined}>
-          {line.title && <strong>{line.title}</strong>}
-          <span>{line.small}</span>
-        </p>
-      )}
+      <p className="heart-line" aria-live="polite" data-on={((ready && shown) || focus != null) && !!line.small || undefined}>
+        {line.title && <strong>{line.title}</strong>}
+        <span>{line.small}</span>
+      </p>
       <div className="heart-tools" role="toolbar" aria-label="The heart" data-own-input>
         <button className="heart-tool" onClick={() => store().heartHome()} aria-label="Home: face the heart" title="Home">
           <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">

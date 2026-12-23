@@ -12,7 +12,6 @@
     "placeholders": "node scripts/make-placeholders.mjs",
     "deck": "node scripts/make-deck.mjs",
     "cards": "node scripts/import-cards.mjs",
-    "strings": "node scripts/heartstrings.mjs",
     "deploy": "node scripts/deploy-pages.mjs",
     "pages:watch": "node scripts/watch-pages.mjs",
     "pages:sync": "node scripts/watch-pages.mjs --once"
