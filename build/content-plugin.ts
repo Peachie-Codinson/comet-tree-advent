@@ -10,7 +10,7 @@ const split = fm as unknown as (raw: string) => { attributes: unknown; body: str
 
 const root = path.resolve(import.meta.dirname, '..');
 /** The day files, and the template that shows every kind of content. */
-const DAY = /[\\/]content[\\/](days[\\/](\d{2}|23_new)|TEMPLATE)\.md$/;
+const DAY = /[\\/]content[\\/](days[\\/]\d{2}|TEMPLATE)\.md$/;
 
 function load(file: string) {
   const name = path.relative(root, file).replaceAll('\\', '/');
@@ -43,9 +43,7 @@ export function contentPlugin(): Plugin {
       const problems: string[] = [];
       // 26.md is the real message behind the star; 25.md is what it shows until the real day.
       const days = Array.from({ length: 26 }, (_, i) => `content/days/${String(i + 1).padStart(2, '0')}.md`);
-      // 23_new.md, if it is there, is day 23 once the heart has been seen (see src/content.ts).
-      const later = ['content/days/23_new.md'].filter((name) => existsSync(path.join(root, name)));
-      for (const name of [...days, ...later, 'content/TEMPLATE.md']) {
+      for (const name of [...days, 'content/TEMPLATE.md']) {
         const file = path.join(root, name);
         try {
           if (!existsSync(file)) throw new Error(`${name}: file is missing`);
