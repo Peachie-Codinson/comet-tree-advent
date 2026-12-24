@@ -98,7 +98,8 @@ to break it without starting a new paragraph.
 
 ### YouTube
 
-<!-- Also youtu.be/ID, /shorts/ID and /live/ID. Add &t=42 (or ?t=1m30s on youtu.be) to start at a time. -->
+<!-- Also youtu.be/ID, /shorts/ID and /live/ID. Add &t=42 (or ?t=1m30s on youtu.be) to start at a time.
+     Playlists too: /playlist?list=ID, or /watch_videos?video_ids=ID,ID,ID for songs with no saved playlist. -->
 
 https://www.youtube.com/watch?v=M7lc1UVf-VE&t=42
 

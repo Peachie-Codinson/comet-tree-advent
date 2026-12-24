@@ -59,6 +59,26 @@ export function EmbedBlock({ embed, href }: { embed: Embed; href: string }) {
     );
   }
 
+  // A playlist with a known first video shows that video's picture, and loads the player when it is played.
+  if (embed.kind === 'playlist' && embed.ids.length) {
+    const [first, ...rest] = embed.ids;
+    const count = embed.list ? '' : ` (${embed.ids.length} videos)`;
+    return (
+      <div className="embed embed-video">
+        <LiteYouTubeEmbed
+          id={first}
+          title={name}
+          params={embed.list ? `list=${embed.list}` : rest.length ? `playlist=${rest.join(',')}` : ''}
+          poster="hqdefault"
+          webp
+        />
+        <a className="embed-link" href={href} target="_blank" rel="noreferrer">
+          Open the playlist on YouTube{count}
+        </a>
+      </div>
+    );
+  }
+
   const frame = frameFor(embed);
   return (
     <div className={`embed ${frame.className}`}>
@@ -72,6 +92,13 @@ export function EmbedBlock({ embed, href }: { embed: Embed; href: string }) {
 
 function frameFor(embed: Exclude<Embed, { kind: 'youtube' }>) {
   switch (embed.kind) {
+    case 'playlist':
+      return {
+        src: `https://www.youtube-nocookie.com/embed/videoseries?list=${embed.list}`,
+        className: 'embed-video',
+        site: 'YouTube',
+        resizes: false,
+      };
     case 'vimeo':
       return {
         src: `https://player.vimeo.com/video/${embed.id}?dnt=1${embed.hash ? `&h=${embed.hash}` : ''}`,

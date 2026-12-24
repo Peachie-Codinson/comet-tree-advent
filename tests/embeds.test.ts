@@ -7,6 +7,14 @@ describe('embeds', () => {
     expect(embedFor('https://youtu.be/M7lc1UVf-VE?t=1m30s')).toEqual({ kind: 'youtube', id: 'M7lc1UVf-VE', start: 90 });
     expect(embedFor('https://youtube.com/shorts/M7lc1UVf-VE')).toMatchObject({ kind: 'youtube', id: 'M7lc1UVf-VE' });
   });
+  it('reads YouTube playlists, saved or as a list of videos', () => {
+    expect(embedFor('https://www.youtube.com/watch_videos?video_ids=M7lc1UVf-VE,-cy_tDQPXHk,bad')).toEqual({ kind: 'playlist', ids: ['M7lc1UVf-VE', '-cy_tDQPXHk'] });
+    expect(embedFor('https://www.youtube.com/playlist?list=PLabc_123')).toEqual({ kind: 'playlist', ids: [], list: 'PLabc_123' });
+    expect(embedFor('https://music.youtube.com/watch?v=M7lc1UVf-VE&list=PLabc_123')).toEqual({ kind: 'playlist', ids: ['M7lc1UVf-VE'], list: 'PLabc_123' });
+    // A mix is made for each viewer: only the video itself.
+    expect(embedFor('https://www.youtube.com/watch?v=yGrEZkIm0AE&list=RDyGrEZkIm0AE&index=2')).toMatchObject({ kind: 'youtube', id: 'yGrEZkIm0AE' });
+    expect(embedFor('https://www.youtube.com/watch_videos?video_ids=')).toBeUndefined();
+  });
   it('reads TikTok, X, Instagram, Spotify and Vimeo links', () => {
     expect(embedFor('https://www.tiktok.com/@scout2015/video/6718335390845095173?lang=en')).toEqual({ kind: 'tiktok', id: '6718335390845095173' });
     expect(embedFor('https://x.com/jack/status/20')).toEqual({ kind: 'x', id: '20' });

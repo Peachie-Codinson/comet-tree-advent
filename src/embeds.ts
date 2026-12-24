@@ -10,6 +10,7 @@ import { youtubeId } from './schema.ts';
 
 export type Embed =
   | { kind: 'youtube'; id: string; start?: number }
+  | { kind: 'playlist'; ids: string[]; list?: string }
   | { kind: 'vimeo'; id: string; hash?: string }
   | { kind: 'tiktok'; id: string }
   | { kind: 'x'; id: string }
@@ -18,6 +19,7 @@ export type Embed =
 
 export const EMBED_NAMES: Record<Embed['kind'], string> = {
   youtube: 'YouTube video',
+  playlist: 'YouTube playlist',
   vimeo: 'Vimeo video',
   tiktok: 'TikTok video',
   x: 'Post on X',
@@ -34,6 +36,23 @@ function seconds(t: string | null): number | undefined {
   return Number(m[1] ?? 0) * 3600 + Number(m[2] ?? 0) * 60 + Number(m[3] ?? 0);
 }
 
+/**
+ * A YouTube playlist: a saved one (/playlist?list=PL..., or a video opened from it), or a list of videos with no
+ * saved playlist behind it (/watch_videos?video_ids=a,b,c). Mixes (RD...) and temporary lists (TL...) are made per
+ * viewer or expire, so a video opened from one stays a single video.
+ */
+function playlistFor(url: URL, host: string, path: string | undefined): Embed | undefined {
+  if (host !== 'youtube.com') return undefined;
+  if (path === 'watch_videos') {
+    const ids = (url.searchParams.get('video_ids') ?? '').split(',').filter((id) => /^[\w-]{11}$/.test(id));
+    return ids.length ? { kind: 'playlist', ids } : undefined;
+  }
+  const list = url.searchParams.get('list') ?? '';
+  if ((path !== 'playlist' && path !== 'watch') || !/^(PL|OLAK5uy_|UU|FL)[\w-]+$/.test(list)) return undefined;
+  const first = youtubeId(url.href);
+  return { kind: 'playlist', ids: first ? [first] : [], list };
+}
+
 /** The embed for a link, or undefined if it is an ordinary link. */
 export function embedFor(href: string): Embed | undefined {
   let url: URL;
@@ -45,6 +64,9 @@ export function embedFor(href: string): Embed | undefined {
   if (url.protocol !== 'https:' && url.protocol !== 'http:') return undefined;
   const host = url.hostname.replace(/^(www|m|mobile|vm|music)\./, '');
   const parts = url.pathname.split('/').filter(Boolean);
+
+  const playlist = playlistFor(url, host, parts[0]);
+  if (playlist) return playlist;
 
   const yt = youtubeId(href);
   if (yt) return { kind: 'youtube', id: yt, start: seconds(url.searchParams.get('t') ?? url.searchParams.get('start')) };
